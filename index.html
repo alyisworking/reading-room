@@ -243,6 +243,7 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
 <dialog id="meDlg"><form id="meForm" method="dialog">
   <h2>My reader card</h2>
   <p class="muted sm" style="margin:0">This is how the club sees you on each book page.</p>
+  <div class="who" style="gap:14px"><span id="mePic"></span><div style="display:grid;gap:6px"><label class="btn small" style="display:inline-flex;align-items:center;cursor:pointer;width:max-content">Choose a profile photo<input type="file" id="picIn" accept="image/png,image/jpeg,image/webp,image/gif" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="btn small" type="button" id="picDel" hidden style="width:max-content">Remove photo</button></div></div>
   <label class="f">Name to show<input name="nick" maxlength="40"></label>
   <label class="f">Books I want to read this year<input name="goal" type="number" min="1" max="999" inputmode="numeric"></label>
   <div><div class="lbl2">My look</div><div class="skins" id="skins"></div></div>
@@ -286,7 +287,8 @@ function customSpines(){let c;try{c=(typeof meDlg!=='undefined'&&meDlg.open&&pic
 const colors=b=>{const sk=document.documentElement.dataset.skin,P=sk==='custom'?customSpines():(SKIN_SPINES[sk]||SPINES);return P[(Number.isInteger(b.color)?b.color:hashOf(b.title))%P.length]};
 const _oldColors=b=>SPINES[(Number.isInteger(b.color)?b.color:hashOf(b.title))%SPINES.length];
 const nameOf=uid=>{const m=S.members.get(uid);return (m&&m.nick)||S.names[uid]||(uid===S.me?'You':'A reader')};
-const avatar=(uid,big)=>{const c=SPINES[hashOf(uid)%SPINES.length][0];return `<span class="av" style="background:${c}${big?';width:56px;height:56px;font-size:30px':''}">${esc(nameOf(uid).trim().charAt(0).toUpperCase()||'R')}</span>`};
+const avatar=(uid,big)=>{const c=SPINES[hashOf(uid)%SPINES.length][0],pic=okUrl((S.members.get(uid)||{}).avatar);const sz=big?';width:56px;height:56px;font-size:30px':'';
+  if(pic)return `<img class="av" src="${esc(pic)}" alt="" style="object-fit:cover;background:${c}${sz}">`;return `<span class="av" style="background:${c}${sz}">${esc(nameOf(uid).trim().charAt(0).toUpperCase()||'R')}</span>`};
 const stars=(v,cls='')=>`<span class="st ${cls}" style="--p:${Math.max(0,Math.min(5,+v||0))/5*100}%" aria-label="${+v||0} of 5 stars">★★★★★</span>`;
 const flames=n=>`<span class="flames" aria-label="spice ${n||0} of 5">${[1,2,3,4,5].map(i=>`<svg class="${i<=(n||0)?'on':''}"><use href="#fl"/></svg>`).join('')}</span>`;
 const coverSrc=b=>okUrl(b.cover);
@@ -550,9 +552,16 @@ bookForm.addEventListener('submit',async ev=>{
 $('#delBook').addEventListener('click',async ev=>{const b=ev.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete for everyone';return}
   try{await S.db.doc('books/'+editing).delete();S.books.delete(editing);bookDlg.close();location.hash=''}catch(e){$('#bookMsg').textContent='Could not delete it.'}});
 const meDlg=$('#meDlg'),meForm=$('#meForm');
-$('#meBtn').addEventListener('click',()=>{if(!S.db||!S.me){alertNote('Sign in to set up your reader card.');return}const m=S.members.get(S.me)||{};meForm.elements.nick.value=m.nick||S.names[S.me]||'';meForm.elements.goal.value=m.goal||24;$('#meMsg').textContent='';pickTheme=structuredClone(curTheme()||{skin:'notebook'});drawSkins();meDlg.showModal()});
+$('#meBtn').addEventListener('click',()=>{if(!S.db||!S.me){alertNote('Sign in to set up your reader card.');return}const m=S.members.get(S.me)||{};meForm.elements.nick.value=m.nick||S.names[S.me]||'';meForm.elements.goal.value=m.goal||24;pickPic=m.avatar||'';drawPic();$('#meMsg').textContent='';pickTheme=structuredClone(curTheme()||{skin:'notebook'});drawSkins();meDlg.showModal()});
 const SKINS=[['notebook','Notebook',['#fffdf7','#f3b7c8','#c3d7bb','#a9c6e3']],['coquette','Pink coquette',['#fff6f8','#f9bfd0','#cf4f7a','#fde0ea']],['fantasy','Dark fantasy',['#121620','#ec7a3c','#24364a','#e0ac48']],['regal','Regal maroon',['#4a0f22','#e8c46c','#7f2440','#f8ead0']],['custom','My own colours',null]];
-let pickTheme=null;
+let pickTheme=null,pickPic='';
+function drawPic(){const el=$('#mePic');const c=SPINES[hashOf(S.me||'')%SPINES.length][0],u=okUrl(pickPic);el.innerHTML=u?`<img class="av" src="${esc(u)}" alt="" style="width:72px;height:72px;object-fit:cover">`:`<span class="av" style="width:72px;height:72px;font-size:34px;background:${c}">${esc((meForm.elements.nick.value||nameOf(S.me)).trim().charAt(0).toUpperCase()||'R')}</span>`;$('#picDel').hidden=!u}
+async function squareJpeg(file,size=320){const bmp=await createImageBitmap(file);const s=Math.min(bmp.width,bmp.height),cv=document.createElement('canvas');cv.width=cv.height=size;
+  cv.getContext('2d').drawImage(bmp,(bmp.width-s)/2,(bmp.height-s)/2,s,s,0,0,size,size);return await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}
+$('#picIn').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f||!S.assets)return;const m=$('#meMsg');
+  if(f.size>15e6){m.textContent='That photo is too big. Try a smaller one.';return}
+  try{m.textContent='Uploading photo…';const blob=await squareJpeg(f);const a=await S.assets.upload(new File([blob],'avatar.jpg',{type:'image/jpeg'}));pickPic=a.id;drawPic();m.textContent='Looks good! Tap Save to keep it.'}catch(e){console.warn(e);m.textContent='Could not upload that photo. Try another.'}});
+$('#picDel').addEventListener('click',()=>{pickPic='';drawPic();$('#meMsg').textContent='Tap Save to remove it.'});
 const curTheme=()=>{try{return JSON.parse(localStorage.getItem('rr-theme')||'null')}catch(e){return null}};
 function drawSkins(){const t=pickTheme,c=t.custom||{};$('#skins').innerHTML=SKINS.map(([k,l,sw])=>{const cols=sw||[c.paper||'#fffdf7',c.accent||'#e07a9a',c.desk||'#e6e1d6',c.accent||'#e07a9a'];return `<button type="button" class="skin" data-skin="${k}" aria-pressed="${t.skin===k}"><i style="background:${cols[0]}">${cols.slice(1).map(x=>`<b style="background:${x}"></b>`).join('')}</i><span>${l}</span></button>`}).join('');
   const f=meForm.elements;f.cdesk.value=c.desk||'#e6e1d6';f.cpaper.value=c.paper||'#fffdf7';f.caccent.value=c.accent||'#e07a9a';f.cfont.value=c.font||'hand';$('#cust').classList.toggle('on',t.skin==='custom')}
@@ -561,8 +570,8 @@ $('#cust').addEventListener('input',()=>{const f=meForm.elements;pickTheme.custo
 meDlg.addEventListener('close',()=>{__applySkin(curTheme());soon()});
 function saveTheme(t){try{localStorage.setItem('rr-theme',JSON.stringify(t))}catch(e){}__applySkin(t)}
 meForm.addEventListener('submit',async ev=>{if(ev.submitter&&ev.submitter.value==='cancel')return;ev.preventDefault();
-  const body={...(S.members.get(S.me)||{}),theme:pickTheme,nick:meForm.elements.nick.value.trim(),goal:Math.max(1,parseInt(meForm.elements.goal.value)||24),joined:(S.members.get(S.me)||{}).joined||Date.now()};
-  saveTheme(pickTheme);try{await S.db.doc('members/'+S.me).set(body);S.members.set(S.me,body);meDlg.close();route()}catch(e){$('#meMsg').textContent='Could not save your card. Try again.'}});
+  const body={...(S.members.get(S.me)||{}),theme:pickTheme,avatar:pickPic||'',nick:meForm.elements.nick.value.trim(),goal:Math.max(1,parseInt(meForm.elements.goal.value)||24),joined:(S.members.get(S.me)||{}).joined||Date.now()};
+  saveTheme(pickTheme);try{const miss=await S.db.doc('members/'+S.me).set(body);S.members.set(S.me,body);if(miss&&miss.includes('avatar_url')){$('#meMsg').textContent='Saved, but photos aren\'t switched on yet. Your organiser needs to run one setup step.';route();return}meDlg.close();route()}catch(e){$('#meMsg').textContent='Could not save your card. Try again.'}});
 $('#addBtn').addEventListener('click',()=>openBook());
 $('#signOut').addEventListener('click',async()=>{meDlg.close();if(sb){await sb.auth.signOut();location.hash='';location.reload()}});
 
@@ -589,7 +598,8 @@ const chk=async pr=>{const {error}=await pr;if(error)throw error};
 const shim={doc(path){const p=path.split('/');
   if(p[0]==='journal')return{set:d=>chk(sb.from('entries').upsert({user_id:S.me,book_id:p[3],data:d,updated_at:new Date().toISOString()})),delete:()=>chk(sb.from('entries').delete().match({user_id:S.me,book_id:p[3]}))};
   if(p[0]==='books')return{set:d=>S.books.has(p[1])?chk(sb.from('books').update({data:d,updated_at:new Date().toISOString()}).eq('id',p[1])):chk(sb.from('books').insert({id:p[1],data:d,added_by:S.me})),delete:()=>chk(sb.from('books').delete().eq('id',p[1]))};
-  if(p[0]==='members')return{set:async d=>{const r=await sb.from('members').update({nick:d.nick,goal:d.goal,theme:d.theme||null}).eq('user_id',S.me);if(r.error){if(/theme/.test(r.error.message||''))return chk(sb.from('members').update({nick:d.nick,goal:d.goal}).eq('user_id',S.me));throw r.error}}};
+  if(p[0]==='members')return{set:async d=>{const row={nick:d.nick,goal:d.goal,theme:d.theme||null,avatar_url:d.avatar||null},missing=[];
+    for(let i=0;i<3;i++){const r=await sb.from('members').update(row).eq('user_id',S.me);if(!r.error)return missing;const col=['theme','avatar_url'].find(c=>c in row&&(r.error.message||'').includes(c));if(!col)throw r.error;delete row[col];missing.push(col)}throw new Error('save failed')}};
   throw new TypeError('unknown path '+path)}};
 const uploader={async upload(file){const ext=(file.type.split('/')[1]||'jpg').replace('jpeg','jpg'),path=`${S.me}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.${ext}`;
   const {error}=await sb.storage.from('covers').upload(path,file,{contentType:file.type,cacheControl:'31536000'});if(error)throw error;return{id:PUB+path}}};
@@ -599,7 +609,7 @@ async function loadAll(){
   try{const [b,m,e]=await Promise.all([sb.from('books').select('id,data').limit(5000),sb.from('members').select('*'),sb.from('entries').select('user_id,book_id,data').limit(20000)]);
     if(b.error||m.error||e.error)throw b.error||m.error||e.error;
     S.books=new Map(b.data.map(r=>[r.id,r.data||{}]));
-    S.members=new Map(m.data.map(r=>[r.user_id,{nick:r.nick,goal:r.goal,admin:r.is_admin,joined:r.joined_at,theme:r.theme||null}]));
+    S.members=new Map(m.data.map(r=>[r.user_id,{nick:r.nick,goal:r.goal,admin:r.is_admin,joined:r.joined_at,theme:r.theme||null,avatar:r.avatar_url||''}]));
     const mt=S.members.get(S.me)?.theme;if(mt&&mt.skin&&JSON.stringify(mt)!==JSON.stringify(curTheme())&&!meDlg.open)saveTheme(mt);
     const keep=dirty&&curBook?S.entries.get(S.me)?.get(curBook):null;
     const en=new Map();e.data.forEach(r=>{if(!en.has(r.user_id))en.set(r.user_id,new Map());en.get(r.user_id).set(r.book_id,r.data||{})});

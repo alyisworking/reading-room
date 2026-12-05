@@ -17,6 +17,7 @@ create table if not exists public.members (
   goal int not null default 24 check (goal between 1 and 999),
   is_admin boolean not null default false,
   theme jsonb,
+  avatar_url text check (avatar_url is null or char_length(avatar_url) <= 500),
   joined_at timestamptz not null default now()
 );
 create table if not exists public.books (
@@ -61,7 +62,7 @@ end $$;
 revoke execute on function public.join_club(text, text) from public, anon;
 grant execute on function public.join_club(text, text) to authenticated;
 
--- 3b. Then also run supabase/lock-signups.sql (club code required to sign up), supabase/add-comments.sql (club chat) and supabase/add-themes.sql.
+-- 3b. Then also run supabase/lock-signups.sql (club code required to sign up), supabase/add-comments.sql (club chat). add-themes.sql and add-photos.sql are only for databases set up before those features.
 
 -- 4. Who can do what
 alter table public.members enable row level security;
@@ -77,7 +78,7 @@ grant select on public.members to authenticated;
 grant select, insert, update, delete on public.books, public.entries to authenticated;
 revoke all on public.club from authenticated;
 revoke update on public.members from authenticated;
-grant update (nick, goal, theme) on public.members to authenticated;   -- nobody can make themselves admin
+grant update (nick, goal, theme, avatar_url) on public.members to authenticated;   -- nobody can make themselves admin
 
 drop policy if exists "books read" on public.books;
 create policy "books read" on public.books for select to authenticated using (public.is_member());
