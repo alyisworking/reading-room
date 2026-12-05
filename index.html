@@ -104,7 +104,7 @@ button.chip{min-height:36px}button.chip[aria-pressed=true]{background:var(--sage
 .libhead{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:22px}
 .libhead input,.libhead select{min-height:44px;border:1.5px solid var(--line);border-radius:999px;background:var(--paper);padding:0 16px;font-size:16px}
 .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 18px}
-.bk{text-decoration:none;display:grid;gap:6px}
+.bk{text-decoration:none;display:grid;gap:6px;align-content:start}
 .bk .cv{aspect-ratio:2/3;border-radius:3px 7px 7px 3px;box-shadow:0 6px 14px rgba(40,30,50,.16)}
 .bk b{font-weight:600;line-height:1.25}
 .cv{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:12% 10%}
@@ -242,6 +242,7 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <h2 id="bookDlgT">Add a book</h2>
   <label class="f">Title<input name="title" required maxlength="200"></label>
   <label class="f">Author<input name="author" required maxlength="120"></label>
+  <div id="dupe" class="note" hidden style="margin:0"></div>
   <div><button class="btn small" type="button" id="lookBtn">Find book details</button> <span class="sm muted">Fills in the cover, pages, genres and blurb</span><div id="look" class="look" hidden></div></div>
   <label class="f" id="blurbLbl">About the book<textarea name="blurb" maxlength="3000" style="min-height:84px" placeholder="A short blurb (optional)"></textarea></label>
   <div><div class="lbl2">Genres <span class="sm">(tap all that fit)</span></div><div class="chips" id="genreChips"></div>
@@ -398,7 +399,7 @@ function renderLib(){
     if(S.filt==='none'?e:S.filt!=='all'&&(!e||e.status!==S.filt))return false;
     if(!q)return true;const tr=entriesFor(id).flatMap(x=>x.e.tropes||[]).join(' ');
     return (b.title+' '+b.author+' '+(b.genre||'')+' '+tr).toLowerCase().includes(q)}).sort((a,b)=>(b[1].addedAt||0)-(a[1].addedAt||0));
-  el.innerHTML=list.length?list.map(([id,b])=>{const e=S.entries.get(S.me)?.get(id),v=clubAvg(id);return `<a class="bk" href="#book-${id}">${cover(b)}<b>${esc(b.title)}</b><span class="sm muted">${esc(b.author)}</span>${v?`<span>${stars(v)}</span>`:''}${e?`<span class="badge">${STATUS[e.status]||''}</span>`:''}</a>`}).join(''):`<p class="muted">${S.books.size?'No books match.':S.loaded?'The library is empty. Add the book your club is reading now.':'Loading…'}</p>`;
+  el.innerHTML=list.length?list.map(([id,b])=>{const e=S.entries.get(S.me)?.get(id),v=clubAvg(id);const n=entriesFor(id).length;return `<div class="bk"><a href="#book-${id}" style="display:grid;gap:6px;text-decoration:none">${cover(b)}<b>${esc(b.title)}</b><span class="sm muted">${esc(b.author)}</span>${v?`<span>${stars(v)} <span class="sm muted">${n} reader${n===1?'':'s'}</span></span>`:''}</a>${e?`<span class="badge">${STATUS[e.status]||''}</span>`:S.db&&S.canWrite?`<button class="btn small" type="button" data-shelf="${id}" style="justify-self:start">+ Add to my shelf</button>`:''}</div>`}).join(''):`<p class="muted">${S.books.size?'No books match.':S.loaded?'The library is empty. Add the book your club is reading now.':'Loading…'}</p>`;
 }
 
 /* ---------- book page ---------- */
@@ -460,9 +461,11 @@ function updateClub(id){
     ${(e.quotes||[]).filter(Boolean).map(q=>`<blockquote class="quote">${esc(q)}</blockquote>`).join('')}</article>`).join(''):'<p class="muted">No one else has written about this book yet. Their ratings, reviews and favourite quotes will appear here.</p>';
 }
 function rateBtns(key,val,cls=''){return `<div class="rate ${cls}" data-rate="${key}" role="group" aria-label="${key} rating">${[1,2,3,4,5].map(i=>`<button type="button" data-v="${i}" class="${val>=i?'on':val>=i-.5?'half':''}" aria-label="${i} star${i>1?'s':''}">★</button>`).join('')}<output>${val?val:''}</output></div>`}
+async function addToShelf(bid,status){if(!S.db||!S.me)return;const e={status,rating:0,spice:0,scores:{},tropes:[],review:'',quotes:[],start:status==='want'?'':today(),finish:status==='finished'?today():'',format:'',fav:'',updatedAt:Date.now()};
+  await S.db.doc(`journal/${S.me}/books/${bid}`).set(e);if(!S.entries.has(S.me))S.entries.set(S.me,new Map());S.entries.get(S.me).set(bid,e);return e}
 function editor(has){
   const d=draft,ro=!S.canWrite||!S.db;
-  return `${ro?`<p class="note">${'Sign in to save your thoughts here.'}</p>`:''}
+  return `${ro?`<p class="note">${'Sign in to save your thoughts here.'}</p>`:''}${!ro&&!has?`<div class="note" id="shelfAsk" style="display:grid;gap:10px"><span><b>This book isn't on your shelf yet.</b> Add it to write your own rating and review. Everyone keeps their own page for the same book.</span><div class="ctrls"><button class="btn small solid" type="button" data-addas="reading">I'm reading it</button><button class="btn small" type="button" data-addas="finished">I've finished it</button><button class="btn small" type="button" data-addas="want">Want to read</button></div></div>`:''}
   <fieldset class="form" ${ro?'disabled':''} style="border:0;padding:0;margin:0">
   <div class="row"><label class="f">Status<select data-f="status">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}"${d.status===k?' selected':''}>${l}</option>`).join('')}</select></label>
    <label class="f">Format<select data-f="format">${['','Paperback','Hardcover','Ebook','Audiobook','Library copy'].map(f=>`<option${d.format===f?' selected':''} value="${f}">${f||'Choose…'}</option>`).join('')}</select></label></div>
@@ -483,6 +486,8 @@ function drawQuotes(){const el=$('#quotes');if(!el)return;el.innerHTML=draft.quo
 function setRate(group,v){group.querySelectorAll('button').forEach(b=>{const i=+b.dataset.v;b.className=v>=i?'on':v>=i-.5?'half':''});const o=group.querySelector('output');if(o)o.textContent=v||''}
 function showSpAdd(){const el=$('#spadd'),b=S.books.get(draftBid);if(el)el.hidden=!(draft.status==='finished'&&b&&!b.spine&&S.assets&&S.canWrite)}
 function bindEditor(){
+  $('#shelfAsk')?.addEventListener('click',async ev=>{const b=ev.target.closest('[data-addas]');if(!b)return;const bid=draftBid;b.disabled=true;
+    try{await addToShelf(bid,b.dataset.addas);renderBook(bid);msg('Added to your shelf. Now make this page your own!')}catch(e){console.warn(e);b.disabled=false;$('#shelfAsk span').textContent='Could not add it. Try again.'}});
   showSpAdd();
   $('#spineIn')?.addEventListener('change',async ev=>{const file=ev.target.files[0],bid=draftBid,b=S.books.get(bid);if(!file||!b)return;const m=$('#spMsg');
     if(file.size>8e6){m.textContent='That photo is over 8 MB. Try a smaller one.';return}
@@ -544,6 +549,14 @@ function showLook(){const box=$('#look'),c=lookList[lookI];
     box.innerHTML=`<p class="sm">Details added${src?' and this cover will be used (upload your own photo below to replace it)':''}. Check everything, then save.</p>`});
   $('#lookNext')?.addEventListener('click',()=>{lookI++;showLook()})}
 $('#lookBtn').addEventListener('click',lookup);
+function checkDupe(){const box=$('#dupe');if(editing){box.hidden=true;return}const f=bookForm.elements,t=norm(f.title.value),a=norm(f.author.value);
+  const hit=t.length>2?[...S.books].find(([id,b])=>norm(b.title)===t&&(!a||norm(b.author).includes(a.split(' ').pop())||a.includes(norm(b.author).split(' ').pop()))):null;
+  if(!hit){box.hidden=true;return}const [id,b]=hit,mine=S.entries.get(S.me)?.get(id);
+  box.hidden=false;box.innerHTML=`<b>${esc(b.title)}</b> is already in the club library${mine?' and on your shelf':''}. ${mine?'':'Add it to your shelf instead, and you\'ll still write your own review.'}<div class="ctrls" style="margin-top:8px">${mine?'':`<button class="btn small solid" type="button" data-dupadd="${id}">Add it to my shelf</button>`}<button class="btn small" type="button" data-dupopen="${id}">Open the book</button></div>`}
+$('#bookForm').elements.title.addEventListener('input',checkDupe);$('#bookForm').elements.author.addEventListener('input',checkDupe);
+$('#dupe').addEventListener('click',async ev=>{const a=ev.target.closest('[data-dupadd]'),o=ev.target.closest('[data-dupopen]');
+  if(a){const st=bookForm.elements.status.value;a.disabled=true;try{await addToShelf(a.dataset.dupadd,st)}catch(e){a.disabled=false;return}bookDlg.close();location.hash='book-'+a.dataset.dupadd}
+  else if(o){bookDlg.close();location.hash='book-'+o.dataset.dupopen}});
 function drawGenres(){const used=[...S.books.values()].flatMap(genresOf);const all=[...new Set([...GENRES,...used,...pickGenres])];
   $('#genreChips').innerHTML=all.map(g=>`<button type="button" class="chip" aria-pressed="${pickGenres.includes(g)}" data-genre="${esc(g)}">${esc(g)}</button>`).join('')}
 $('#genreChips').addEventListener('click',ev=>{const b=ev.target.closest('[data-genre]');if(!b)return;const g=b.dataset.genre;pickGenres=pickGenres.includes(g)?pickGenres.filter(x=>x!==g):[...pickGenres,g];b.setAttribute('aria-pressed',pickGenres.includes(g))});
@@ -554,7 +567,7 @@ function openBook(id){
   if(!S.db){alertNote('Sign in to add books.');return}
   editing=id||null;const b=id?S.books.get(id):{};bookForm.reset();
   for(const k of ['title','author','pages','series','pick','blurb'])bookForm.elements[k].value=b[k]??'';
-  lookCover=null;$('#look').hidden=true;$('#look').innerHTML='';
+  lookCover=null;$('#look').hidden=true;$('#look').innerHTML='';$('#dupe').hidden=true;
   pickGenres=[...genresOf(b)];drawGenres();
   $('#bookDlgT').textContent=id?'Edit book details':'Add a book';$('#statusLbl').hidden=!!id;$('#coverLbl').hidden=!S.assets;
   $('#delBook').hidden=!(id&&S.owner);$('#delBook').textContent='Delete book';delete $('#delBook').dataset.sure;$('#bookMsg').textContent='';bookDlg.showModal();
@@ -620,7 +633,8 @@ function route(){const h=location.hash.slice(1);curBook=h.startsWith('book-')?h.
 function refresh(){if(curBook){if(!$('#bhead')||!S.books.has(curBook)&&$('#bhead'))return renderBook(curBook);if(!view.querySelector('[data-f]'))return renderBook(curBook);if(!dirty&&(S.entries.get(S.me)?.get(curBook)?.updatedAt||0)!==renderedFrom)return renderBook(curBook);updateHead(curBook);updateClub(curBook)}else if(curPage==='library'){if($('#lib'))renderLib();else renderLibraryPage()}else renderHome()}
 let rT;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{if(curPage==='library')renderLib();else refresh()},120)};
 window.addEventListener('hashchange',route);
-view.addEventListener('click',ev=>{const t=ev.target.closest('[data-scope],[data-yr],[data-add],[data-edit]');if(!t)return;
+view.addEventListener('click',async ev=>{const sh=ev.target.closest('[data-shelf]');if(sh){sh.disabled=true;sh.textContent='Adding…';try{await addToShelf(sh.dataset.shelf,'want');renderLib()}catch(e){sh.disabled=false;sh.textContent='Try again'}return}
+  const t=ev.target.closest('[data-scope],[data-yr],[data-add],[data-edit]');if(!t)return;
   if(t.dataset.scope){S.scope=t.dataset.scope;renderHome()}else if(t.dataset.yr){S.year+= +t.dataset.yr;renderHome()}else if(t.hasAttribute('data-add'))openBook();else if(t.dataset.edit)openBook(t.dataset.edit)});
 view.addEventListener('input',ev=>{if(ev.target.id==='q'){S.q=ev.target.value;renderLib()}});
 view.addEventListener('change',ev=>{if(ev.target.id==='filt'){S.filt=ev.target.value;renderLib()}});
