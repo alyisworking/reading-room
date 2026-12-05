@@ -475,6 +475,10 @@ function signInView(mode){
     <button class="btn solid">${join?'Join':create?'Create my account':'Sign in'}</button>
   </form>
   ${join?'<p class="sm" style="margin:16px 0 0"><button class="btn small" type="button" id="out">Sign out</button></p>':`<p class="sm" style="margin:16px 0 0">${create?'Already have an account?':'New to the club?'} <button class="btn small" type="button" id="swap">${create?'Sign in':'Create an account'}</button></p>`}`);
+  if(mode==='signin'){const fp=document.createElement('p');fp.className='sm';fp.style.margin='8px 0 0';fp.innerHTML='<button class="btn small" type="button" id="forgot">Forgot password?</button>';$('#authF').after(fp);
+    $('#forgot').addEventListener('click',async()=>{const email=$('#authF').elements.email.value.trim(),m=$('#authMsg');if(!email){m.textContent='Type your email above first, then tap Forgot password.';return}
+      m.textContent='Sending…';const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      m.textContent=r.error?(r.error.message||'Could not send the email. Try again in a little while.'):'Check your email for a link to set a new password. It can take a few minutes.'})}
   $('#swap')?.addEventListener('click',()=>signInView(create?'signin':'create'));
   $('#out')?.addEventListener('click',async()=>{await sb.auth.signOut();signInView('signin')});
   $('#authF').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target.elements,m=$('#authMsg'),btn=ev.target.querySelector('button.solid');btn.disabled=true;m.textContent='One moment…';
@@ -488,16 +492,25 @@ function signInView(mode){
     }catch(e){console.warn(e);m.textContent=e&&e.message?e.message:'Something went wrong. Try again.'}finally{btn.disabled=false}});
 }
 async function enter(){
+  if(recovering)return;
   const {data}=await sb.auth.getSession();const sess=data.session;if(!sess){signInView('signin');return}
   S.me=sess.user.id;
   const mem=await sb.from('members').select('user_id').eq('user_id',S.me).maybeSingle();
   if(!mem.data){signInView('join');return}
+  if(recovering)return;
   S.db=shim;S.assets=uploader;S.canWrite=true;document.querySelector('.tabs').hidden=false;
   if(!entered){entered=true;sb.channel('club').on('postgres_changes',{event:'*',schema:'public'},later).subscribe()}
   route();await loadAll();
 }
 let entered=false;
+function newPwView(){
+  gate(`<h1 style="margin-bottom:6px">Set a new password</h1><form id="pwF" class="form" style="gap:14px"><label class="f">New password<input name="pw" type="password" autocomplete="new-password" minlength="8" required></label><p class="saved" id="pwMsg" aria-live="polite"></p><button class="btn solid">Save password</button></form>`);
+  $('#pwF').addEventListener('submit',async ev=>{ev.preventDefault();const m=$('#pwMsg');m.textContent='Saving…';const r=await sb.auth.updateUser({password:ev.target.elements.pw.value});
+    if(r.error){m.textContent=r.error.message||'Could not save it. Try again.';return}recovering=false;history.replaceState(null,'',location.pathname);await enter()});
+}
+let recovering=false;
 async function start(){
+  if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){recovering=true;newPwView()}});
   if(!sb){gate(`<h1>Almost ready</h1><p>This copy of the journal isn't connected to its database yet. Fill in <b>config.js</b> with the Supabase project URL and anon key (see the README).</p>`);return}
   await enter();
 }
