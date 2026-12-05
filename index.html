@@ -143,6 +143,8 @@ textarea{resize:vertical;min-height:140px;line-height:28px;background-image:line
 .who{display:flex;gap:10px;align-items:center;font-weight:600}
 .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--hf);flex:none;border:1.5px solid rgba(40,30,50,.3)}
 .review{white-space:pre-wrap;margin:0}
+.look{margin-top:10px;border:1.5px dashed var(--line);border-radius:10px;padding:12px;background:var(--bg)}.lookc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;align-items:start}.lookc img,.lookc .nocv{width:70px;height:105px;object-fit:cover;border-radius:3px 6px 6px 3px;background:var(--off);display:block}
+.blurb{margin:0 0 12px;max-width:62ch}.blurb summary{cursor:pointer;min-height:36px;font-weight:600}
 .chat{display:grid;gap:0;max-height:560px;overflow-y:auto}.msg{display:grid;gap:6px;padding:12px 0;border-top:1.5px dashed var(--line)}.msg:first-child{border-top:0}.msg .who .x{margin-left:auto;width:36px;height:36px}
 .spoil{display:grid;gap:4px;text-align:start;border:1.5px dashed var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;min-height:44px}.spoil .review{filter:blur(6px);user-select:none}.spoil.open .review{filter:none;user-select:auto}.spoil.open .sm{display:none}
 dialog{border:0;border-radius:10px;padding:0;width:min(560px,94vw);background:var(--paper);color:var(--ink)}
@@ -223,6 +225,8 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <h2 id="bookDlgT">Add a book</h2>
   <label class="f">Title<input name="title" required maxlength="200"></label>
   <label class="f">Author<input name="author" required maxlength="120"></label>
+  <div><button class="btn small" type="button" id="lookBtn">Find book details</button> <span class="sm muted">Fills in the cover, pages, genres and blurb</span><div id="look" class="look" hidden></div></div>
+  <label class="f" id="blurbLbl">About the book<textarea name="blurb" maxlength="3000" style="min-height:84px" placeholder="A short blurb (optional)"></textarea></label>
   <div><div class="lbl2">Genres <span class="sm">(tap all that fit)</span></div><div class="chips" id="genreChips"></div>
     <div class="qrow" style="margin-top:8px"><input class="f" id="genreIn" style="border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px;padding:0 12px;width:100%" placeholder="Add your own genre" maxlength="40"><button class="btn small" type="button" id="genreAdd" style="min-height:44px">Add</button></div></div>
   <div class="row">
@@ -286,7 +290,7 @@ const avatar=(uid,big)=>{const c=SPINES[hashOf(uid)%SPINES.length][0];return `<s
 const stars=(v,cls='')=>`<span class="st ${cls}" style="--p:${Math.max(0,Math.min(5,+v||0))/5*100}%" aria-label="${+v||0} of 5 stars">★★★★★</span>`;
 const flames=n=>`<span class="flames" aria-label="spice ${n||0} of 5">${[1,2,3,4,5].map(i=>`<svg class="${i<=(n||0)?'on':''}"><use href="#fl"/></svg>`).join('')}</span>`;
 const coverSrc=b=>okUrl(b.cover);
-const okUrl=u=>typeof u==='string'&&u.startsWith(((window.READING_ROOM_CONFIG||{}).url||'#none')+'/storage/v1/object/public/covers/')?u:'';
+const okUrl=u=>typeof u==='string'&&(u.startsWith(((window.READING_ROOM_CONFIG||{}).url||'#none')+'/storage/v1/object/public/covers/')||/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[LM]\.jpg$/.test(u)||/^https:\/\/books\.google\.com\/books\/(content|publisher\/content)\?[A-Za-z0-9_=&%.-]+$/.test(u))?u:'';
 const spineSrc=b=>okUrl(b.spine);
 const imgAR=f=>new Promise(r=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{r(i.naturalWidth/i.naturalHeight||.16);URL.revokeObjectURL(u)};i.onerror=()=>r(.16);i.src=u});
 const cover=b=>{const [bg,fg]=colors(b),src=coverSrc(b);return `<div class="cv" style="background:${bg};color:${fg}">${src?`<img src="${esc(src)}" alt="">`:`<span class="t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span>`}</div>`};
@@ -387,7 +391,8 @@ function renderBook(id){
 function updateHead(id){
   const el=$('#bhead'),b=S.books.get(id);if(!el||!b)return;const v=clubAvg(id),es=entriesFor(id);
   el.innerHTML=`<div>${cover(b)}</div><div><h1>${esc(b.title)}</h1><p class="byline">${esc(b.author)}</p>
-   <div class="meta">${b.pages?`<span class="chip">${esc(b.pages)} pages</span>`:''}${genresOf(b).map(g=>`<span class="chip">${esc(g)}</span>`).join('')}${b.series?`<span class="chip">${esc(b.series)}</span>`:''}${b.pick?`<span class="chip">Club pick, ${esc(monthName(b.pick))}</span>`:''}</div>
+   <div class="meta">${b.year?`<span class="chip">${esc(b.year)}</span>`:''}${b.pages?`<span class="chip">${esc(b.pages)} pages</span>`:''}${genresOf(b).map(g=>`<span class="chip">${esc(g)}</span>`).join('')}${b.series?`<span class="chip">${esc(b.series)}</span>`:''}${b.pick?`<span class="chip">Club pick, ${esc(monthName(b.pick))}</span>`:''}</div>
+   ${b.blurb?`<details class="blurb"><summary>About this book</summary><p class="review">${esc(b.blurb)}</p></details>`:''}
    <p style="margin:0">${v?`${stars(v)} <b>${v.toFixed(1)}</b> club average`:'No ratings yet'}</p>
    <p class="sm muted" style="margin:6px 0 16px">${es.length?`On ${es.length} reader${es.length>1?'s\'':'\'s'} shelf: ${es.map(x=>esc(nameOf(x.uid))).join(', ')}`:'Nobody has shelved it yet.'}</p>
    ${S.canWrite&&S.db?`<button class="btn small" type="button" data-edit="${id}">Edit book details</button>`:''}</div>`;
@@ -474,7 +479,38 @@ function queueSave(){
 }
 
 /* ---------- dialogs ---------- */
-let pickGenres=[];
+let pickGenres=[],lookCover=null,lookYear=null,lookList=[],lookI=0;
+const GMAP=[[/romantasy/i,'Romantasy'],[/dark romance/i,'Dark romance'],[/paranormal/i,'Paranormal romance'],[/historical romance|regency/i,'Historical romance'],[/romantic comed|romcom/i,'Romcom'],[/sports/i,'Sports romance'],[/psychological/i,'Psychological thriller'],[/thriller|suspense/i,'Thriller'],[/cozy|cosy/i,'Cozy mystery'],[/myster|detective/i,'Mystery'],[/crime/i,'Crime'],[/horror/i,'Horror'],[/gothic/i,'Gothic'],[/science fiction|sci-fi/i,'Sci-fi'],[/dystop/i,'Dystopian'],[/historical fiction/i,'Historical fiction'],[/young adult|juvenile fiction/i,'Young adult'],[/new adult/i,'New adult'],[/fairy tale|retelling|mytholog/i,'Retelling'],[/magical realism/i,'Magical realism'],[/biography|memoir/i,'Memoir'],[/self-help/i,'Self-help'],[/poetry/i,'Poetry'],[/comic|graphic novel/i,'Graphic novel'],[/literary/i,'Literary fiction'],[/fantasy|dragons|magic/i,'Fantasy'],[/romance|love stories/i,'Romance']];
+function guessGenres(tags){const t=tags.join(' | '),out=[];for(const [re,g] of GMAP)if(re.test(t)&&!out.includes(g))out.push(g);
+  if(out.includes('Fantasy')&&out.includes('Romance')){out.splice(out.indexOf('Romance'),1);out.splice(out.indexOf('Fantasy'),1);out.unshift('Romantasy')}
+  if(out.includes('Psychological thriller'))out.splice(out.indexOf('Thriller'),out.includes('Thriller')?1:0);return out.slice(0,4)}
+const plain=h=>{try{return (new DOMParser().parseFromString(String(h||''),'text/html').body.textContent||'').trim()}catch(e){return ''}};
+const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+async function lookup(){const f=bookForm.elements,title=f.title.value.trim(),author=f.author.value.trim(),box=$('#look');if(!title){box.hidden=false;box.innerHTML='<p class="sm muted">Type the title (and author) first.</p>';return}
+  box.hidden=false;box.innerHTML='<p class="sm muted">Looking it up…</p>';
+  const gq='https://www.googleapis.com/books/v1/volumes?maxResults=6&printType=books&q='+encodeURIComponent('intitle:'+title+(author?' inauthor:'+author:''));
+  const oq='https://openlibrary.org/search.json?limit=6&fields=key,title,author_name,number_of_pages_median,first_publish_year,cover_i,subject&title='+encodeURIComponent(title)+(author?'&author='+encodeURIComponent(author):'');
+  const [g,o]=await Promise.all([fetch(gq).then(r=>r.ok?r.json():null).catch(()=>null),fetch(oq).then(r=>r.ok?r.json():null).catch(()=>null)]);
+  const ol=(o&&o.docs)||[],items=((g&&g.items)||[]).map(x=>x.volumeInfo||{});
+  const cands=[];
+  for(const v of items){const m=ol.find(d=>norm(d.title)===norm(v.title))||null;
+    const gimg=v.imageLinks&&(v.imageLinks.thumbnail||v.imageLinks.smallThumbnail);
+    cands.push({title:v.title||title,author:(v.authors||[]).join(', '),pages:v.pageCount||(m&&m.number_of_pages_median)||null,year:(m&&m.first_publish_year)||(String(v.publishedDate||'').slice(0,4)||null),
+      cover:m&&m.cover_i?`https://covers.openlibrary.org/b/id/${m.cover_i}-L.jpg`:(gimg?String(gimg).replace(/^http:/,'https:').replace('&edge=curl',''):null),
+      blurb:plain(v.description).slice(0,3000),genres:guessGenres([...(v.categories||[]),...((m&&m.subject)||[]).slice(0,40)])})}
+  if(!cands.length)for(const d of ol)cands.push({title:d.title,author:(d.author_name||[]).join(', '),pages:d.number_of_pages_median||null,year:d.first_publish_year||null,cover:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`:null,blurb:'',genres:guessGenres((d.subject||[]).slice(0,40))});
+  lookList=cands.filter(c=>c.title);lookI=0;showLook()}
+function showLook(){const box=$('#look'),c=lookList[lookI];
+  if(!c){box.innerHTML=`<p class="sm muted">${lookList.length?'No more matches.':'Couldn\'t find this book. Check the spelling, or fill the details in yourself.'}</p>`;return}
+  const src=okUrl(c.cover);
+  box.innerHTML=`<div class="lookc">${src?`<img src="${esc(src)}" alt="">`:'<span class="nocv"></span>'}<div><b>${esc(c.title)}</b><br><span class="sm muted">${esc(c.author)}${c.year?' · '+esc(c.year):''}${c.pages?' · '+esc(c.pages)+' pages':''}</span>
+    ${c.genres.length?`<div class="sm" style="margin-top:4px">${c.genres.map(esc).join(', ')}</div>`:''}${c.blurb?`<p class="sm" style="margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(c.blurb)}</p>`:''}
+    <div class="ctrls" style="margin-top:10px"><button class="btn small solid" type="button" id="lookUse">Use these details</button>${lookList.length>1?`<button class="btn small" type="button" id="lookNext">Not this one</button>`:''}</div></div></div>`;
+  $('#lookUse').addEventListener('click',()=>{const f=bookForm.elements;if(!f.pages.value&&c.pages)f.pages.value=c.pages;if(!f.blurb.value.trim()&&c.blurb)f.blurb.value=c.blurb;if(!f.author.value.trim()&&c.author)f.author.value=c.author;
+    for(const g of c.genres)if(!pickGenres.includes(g))pickGenres.push(g);drawGenres();lookCover=src||null;lookYear=c.year?String(c.year).slice(0,4):null;
+    box.innerHTML=`<p class="sm">Details added${src?' and this cover will be used (upload your own photo below to replace it)':''}. Check everything, then save.</p>`});
+  $('#lookNext')?.addEventListener('click',()=>{lookI++;showLook()})}
+$('#lookBtn').addEventListener('click',lookup);
 function drawGenres(){const used=[...S.books.values()].flatMap(genresOf);const all=[...new Set([...GENRES,...used,...pickGenres])];
   $('#genreChips').innerHTML=all.map(g=>`<button type="button" class="chip" aria-pressed="${pickGenres.includes(g)}" data-genre="${esc(g)}">${esc(g)}</button>`).join('')}
 $('#genreChips').addEventListener('click',ev=>{const b=ev.target.closest('[data-genre]');if(!b)return;const g=b.dataset.genre;pickGenres=pickGenres.includes(g)?pickGenres.filter(x=>x!==g):[...pickGenres,g];b.setAttribute('aria-pressed',pickGenres.includes(g))});
@@ -484,7 +520,8 @@ const bookDlg=$('#bookDlg'),bookForm=$('#bookForm');let editing=null;
 function openBook(id){
   if(!S.db){alertNote('Sign in to add books.');return}
   editing=id||null;const b=id?S.books.get(id):{};bookForm.reset();
-  for(const k of ['title','author','pages','series','pick'])bookForm.elements[k].value=b[k]??'';
+  for(const k of ['title','author','pages','series','pick','blurb'])bookForm.elements[k].value=b[k]??'';
+  lookCover=null;$('#look').hidden=true;$('#look').innerHTML='';
   pickGenres=[...genresOf(b)];drawGenres();
   $('#bookDlgT').textContent=id?'Edit book details':'Add a book';$('#statusLbl').hidden=!!id;$('#coverLbl').hidden=!S.assets;
   $('#delBook').hidden=!(id&&S.owner);$('#delBook').textContent='Delete book';delete $('#delBook').dataset.sure;$('#bookMsg').textContent='';bookDlg.showModal();
@@ -493,12 +530,14 @@ function alertNote(t){const n=document.createElement('p');n.className='note';n.t
 bookForm.addEventListener('submit',async ev=>{
   if(ev.submitter&&ev.submitter.value==='cancel')return;ev.preventDefault();
   const f=bookForm.elements,id=editing||newId(),prev=editing?S.books.get(editing):{};
-  const body={...prev,title:f.title.value.trim(),author:f.author.value.trim(),pages:Math.max(0,parseInt(f.pages.value)||0)||null,genres:[...pickGenres],genre:pickGenres.join(', '),series:f.series.value.trim(),pick:f.pick.value,addedBy:prev.addedBy||S.me,addedAt:prev.addedAt||Date.now()};
+  const body={...prev,title:f.title.value.trim(),author:f.author.value.trim(),pages:Math.max(0,parseInt(f.pages.value)||0)||null,genres:[...pickGenres],genre:pickGenres.join(', '),series:f.series.value.trim(),pick:f.pick.value,blurb:f.blurb.value.trim(),addedBy:prev.addedBy||S.me,addedAt:prev.addedAt||Date.now()};
   if(!body.title||!body.author)return;
   if(!Number.isInteger(body.color))body.color=hashOf(body.title+Date.now())%SPINES.length;
   $('#bookSave').disabled=true;const m=$('#bookMsg');
   try{
     const file=f.cover.files[0];
+    if(!file&&lookCover&&!coverSrc(body))body.cover=lookCover;
+    if(lookYear&&!body.year)body.year=lookYear;
     if(file&&S.assets){if(file.size>8e6)throw{message:'That image is over 8 MB. Try a smaller one.'};m.textContent='Uploading cover…';const a=await S.assets.upload(file);body.cover=a.id}
     const sf=f.spine.files[0];if(sf&&S.assets){if(sf.size>8e6)throw{message:'That spine photo is over 8 MB. Try a smaller one.'};m.textContent='Uploading spine…';body.spineAR=await imgAR(sf);const a=await S.assets.upload(sf);body.spine=a.id}
     m.textContent='Saving…';await S.db.doc('books/'+id).set(body);S.books.set(id,body);
