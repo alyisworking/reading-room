@@ -18,7 +18,7 @@ It runs on two free services: **Supabase** (database, logins, photos) and **GitH
 3. Open `supabase/schema.sql` from this folder, copy all of it, and paste it in.
 4. On the line with `CHANGE-ME-TO-A-SECRET-CODE`, replace that text with your own club code (for example `velvet-dragons-2026`). Keep the quote marks.
 5. Click **Run**. It should say "Success. No rows returned".
-   Then do the same with `supabase/lock-signups.sql`, so only people with the club code can create an account.
+   Then do the same with `supabase/lock-signups.sql` (only people with the club code can create an account), `supabase/add-comments.sql` (club chat on each book) and `supabase/add-themes.sql` (each member's chosen look).
 6. Go to **Authentication > URL Configuration**. Set **Site URL** to your app's address (e.g. `https://yourname.github.io/reading-room/`), add the same address under **Redirect URLs**, and save. Otherwise email links go to `localhost:3000`.
 7. Go to **Authentication > Sign In / Providers > Email** and turn **off** "Confirm email", then save. (The free plan can only send a few emails an hour, so confirmation emails would block people from joining.)
 8. Go to **Project Settings > API** (or the **Connect** button) and copy the **Project URL** and the **anon / publishable key**. Send both to Claude. They're safe to share, because the database rules protect the data.

@@ -143,6 +143,8 @@ textarea{resize:vertical;min-height:140px;line-height:28px;background-image:line
 .who{display:flex;gap:10px;align-items:center;font-weight:600}
 .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--hf);flex:none;border:1.5px solid rgba(40,30,50,.3)}
 .review{white-space:pre-wrap;margin:0}
+.chat{display:grid;gap:0;max-height:560px;overflow-y:auto}.msg{display:grid;gap:6px;padding:12px 0;border-top:1.5px dashed var(--line)}.msg:first-child{border-top:0}.msg .who .x{margin-left:auto;width:36px;height:36px}
+.spoil{display:grid;gap:4px;text-align:start;border:1.5px dashed var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;min-height:44px}.spoil .review{filter:blur(6px);user-select:none}.spoil.open .review{filter:none;user-select:auto}.spoil.open .sm{display:none}
 dialog{border:0;border-radius:10px;padding:0;width:min(560px,94vw);background:var(--paper);color:var(--ink)}
 dialog::backdrop{background:rgba(30,25,40,.5)}
 dialog form{padding:24px;display:grid;gap:14px}dialog h2{justify-self:start}
@@ -368,8 +370,13 @@ function renderBook(id){
   <section class="band"><div class="wrap cols">
     <div class="card tape"><h2>My journal page</h2>${editor(!!mine)}</div>
     <div class="card tape"><h2>From the club</h2><div id="club"></div></div>
-  </div></section>`;
-  updateHead(id);updateClub(id);bindEditor();
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap"><div class="card tape"><h2>Club chat</h2>
+    <div id="chat" class="chat" aria-live="polite"><p class="muted">Loading the chat…</p></div>
+    ${S.db?`<form id="chatF" class="form" style="gap:10px;margin-top:16px"><label class="f">Add a note for the club<textarea name="body" maxlength="2000" required style="min-height:84px" placeholder="Theories, favourite moments, where you're up to…"></textarea></label>
+      <div class="ctrls" style="justify-content:space-between"><label class="sm" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" name="spoiler" style="width:20px;height:20px"> Hide as a spoiler</label><button class="btn solid">Post</button></div><p class="saved" id="chatMsg"></p></form>`:''}
+  </div></div></section>`;
+  updateHead(id);updateClub(id);bindEditor();bindChat(id);loadComments(id);
 }
 function updateHead(id){
   const el=$('#bhead'),b=S.books.get(id);if(!el||!b)return;const v=clubAvg(id),es=entriesFor(id);
@@ -378,6 +385,25 @@ function updateHead(id){
    <p style="margin:0">${v?`${stars(v)} <b>${v.toFixed(1)}</b> club average`:'No ratings yet'}</p>
    <p class="sm muted" style="margin:6px 0 16px">${es.length?`On ${es.length} reader${es.length>1?'s\'':'\'s'} shelf: ${es.map(x=>esc(nameOf(x.uid))).join(', ')}`:'Nobody has shelved it yet.'}</p>
    ${S.canWrite&&S.db?`<button class="btn small" type="button" data-edit="${id}">Edit book details</button>`:''}</div>`;
+}
+/* ---------- club chat ---------- */
+const comments=new Map();
+const ago=t=>{const d=(Date.now()-new Date(t))/1000;if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+' min ago';if(d<86400)return Math.floor(d/3600)+' h ago';if(d<604800)return Math.floor(d/86400)+' d ago';return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+async function loadComments(bid){if(!sb||!S.me)return;const r=await sb.from('comments').select('id,book_id,user_id,body,spoiler,created_at').eq('book_id',bid).order('created_at',{ascending:true}).limit(500);
+  if(r.error){const el=$('#chat');if(el)el.innerHTML='<p class="muted">The chat isn\'t switched on yet. Your organiser needs to run one setup step.</p>';$('#chatF')?.setAttribute('hidden','');return}
+  comments.set(bid,r.data);drawChat(bid)}
+function drawChat(bid){const el=$('#chat');if(!el||curBook!==bid)return;const list=comments.get(bid)||[];
+  el.innerHTML=list.length?list.map(c=>`<article class="msg${c.user_id===S.me?' me':''}"><div class="who">${avatar(c.user_id)}<span>${esc(nameOf(c.user_id))} <span class="sm muted" style="font-weight:400">${esc(ago(c.created_at))}</span></span>${c.user_id===S.me||S.owner?`<button type="button" class="x" data-delc="${esc(c.id)}" aria-label="Delete note" title="Delete">×</button>`:''}</div>
+    ${c.spoiler?`<button type="button" class="spoil" data-spoil><span class="sm">Spoiler: tap to reveal</span><span class="review">${esc(c.body)}</span></button>`:`<p class="review">${esc(c.body)}</p>`}</article>`).join(''):'<p class="muted">No notes yet. Start the conversation!</p>'}
+function bindChat(bid){
+  $('#chat').addEventListener('click',async ev=>{const sp=ev.target.closest('[data-spoil]');if(sp){sp.classList.add('open');return}
+    const d=ev.target.closest('[data-delc]');if(!d)return;if(!d.dataset.sure){d.dataset.sure=1;d.textContent='Delete?';d.style.width='auto';d.style.borderRadius='999px';d.style.padding='0 12px';return}
+    const r=await sb.from('comments').delete().eq('id',d.dataset.delc);if(!r.error){comments.set(bid,(comments.get(bid)||[]).filter(c=>c.id!==d.dataset.delc));drawChat(bid)}});
+  $('#chatF')?.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target,body=f.elements.body.value.trim(),m=$('#chatMsg');if(!body)return;
+    const btn=f.querySelector('button.solid');btn.disabled=true;m.textContent='Posting…';
+    const r=await sb.from('comments').insert({book_id:bid,user_id:S.me,body,spoiler:f.elements.spoiler.checked}).select('id,book_id,user_id,body,spoiler,created_at').single();
+    btn.disabled=false;if(r.error){m.textContent='Could not post it. Try again.';return}
+    m.textContent='';f.reset();comments.set(bid,[...(comments.get(bid)||[]).filter(c=>c.id!==r.data.id),r.data]);drawChat(bid)});
 }
 function monthName(m){const [y,mo]=String(m).split('-');return MONTHS[+mo-1]?MONTHS[+mo-1]+' '+y:m}
 function updateClub(id){
@@ -537,7 +563,7 @@ async function loadAll(){
   }catch(err){console.warn(err);S.stale=true}
   finally{loading=false;S.loaded=true;soon()}
 }
-const later=()=>{clearTimeout(loadT);loadT=setTimeout(loadAll,400)};
+let cT;const later=p=>{if(p&&p.table==='comments'){clearTimeout(cT);cT=setTimeout(()=>{if(curBook)loadComments(curBook)},300);return}clearTimeout(loadT);loadT=setTimeout(loadAll,400)};
 
 /* ---------- sign in ---------- */
 function gate(html){view.innerHTML=`<section class="band"><div class="wrap" style="max-width:520px"><div class="card tape">${html}</div></div></section>`;document.querySelector('.tabs').hidden=true}
