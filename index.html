@@ -282,7 +282,7 @@ function customSpines(){let c;try{c=(typeof meDlg!=='undefined'&&meDlg.open&&pic
 const colors=b=>{const sk=document.documentElement.dataset.skin,P=sk==='custom'?customSpines():(SKIN_SPINES[sk]||SPINES);return P[(Number.isInteger(b.color)?b.color:hashOf(b.title))%P.length]};
 const _oldColors=b=>SPINES[(Number.isInteger(b.color)?b.color:hashOf(b.title))%SPINES.length];
 const nameOf=uid=>{const m=S.members.get(uid);return (m&&m.nick)||S.names[uid]||(uid===S.me?'You':'A reader')};
-const avatar=uid=>{const c=SPINES[hashOf(uid)%SPINES.length][0];return `<span class="av" style="background:${c}">${esc(nameOf(uid).trim().charAt(0).toUpperCase()||'R')}</span>`};
+const avatar=(uid,big)=>{const c=SPINES[hashOf(uid)%SPINES.length][0];return `<span class="av" style="background:${c}${big?';width:56px;height:56px;font-size:30px':''}">${esc(nameOf(uid).trim().charAt(0).toUpperCase()||'R')}</span>`};
 const stars=(v,cls='')=>`<span class="st ${cls}" style="--p:${Math.max(0,Math.min(5,+v||0))/5*100}%" aria-label="${+v||0} of 5 stars">★★★★★</span>`;
 const flames=n=>`<span class="flames" aria-label="spice ${n||0} of 5">${[1,2,3,4,5].map(i=>`<svg class="${i<=(n||0)?'on':''}"><use href="#fl"/></svg>`).join('')}</span>`;
 const coverSrc=b=>okUrl(b.cover);
@@ -291,7 +291,8 @@ const spineSrc=b=>okUrl(b.spine);
 const imgAR=f=>new Promise(r=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{r(i.naturalWidth/i.naturalHeight||.16);URL.revokeObjectURL(u)};i.onerror=()=>r(.16);i.src=u});
 const cover=b=>{const [bg,fg]=colors(b),src=coverSrc(b);return `<div class="cv" style="background:${bg};color:${fg}">${src?`<img src="${esc(src)}" alt="">`:`<span class="t">${esc(b.title)}</span><span class="a">${esc(b.author)}</span>`}</div>`};
 const entriesFor=bid=>[...S.entries].map(([uid,m])=>({uid,e:m.get(bid)})).filter(x=>x.e);
-const scoped=()=>{const out=[];for(const [uid,m] of S.entries){if(S.scope==='me'&&uid!==S.me)continue;for(const [bid,e] of m)if(S.books.has(bid))out.push({uid,bid,e})}return out};
+const okUid=u=>/^[0-9a-f-]{36}$/i.test(String(u||''));
+const scoped=()=>{const out=[];for(const [uid,m] of S.entries){if(S.who?uid!==S.who:(S.scope==='me'&&uid!==S.me))continue;for(const [bid,e] of m)if(S.books.has(bid))out.push({uid,bid,e})}return out};
 const clubAvg=bid=>{const r=entriesFor(bid).map(x=>+x.e.rating).filter(v=>v>0);return r.length?r.reduce((a,b)=>a+b,0)/r.length:0};
 
 /* ---------- home ---------- */
@@ -302,7 +303,10 @@ function renderHome(){
   const pages=fin.reduce((a,x)=>a+(+S.books.get(x.bid).pages||0),0);
   const rated=fin.filter(x=>+x.e.rating>0),avg=rated.length?rated.reduce((a,x)=>a+ +x.e.rating,0)/rated.length:0;
   const spiced=fin.filter(x=>+x.e.spice>0),five=fin.filter(x=>+x.e.rating===5).length;
-  const goal=S.scope==='me'?(+(S.members.get(S.me)||{}).goal||0):0;
+  const P=S.who,pn=P?nameOf(P):'',club=!P&&S.scope==='club';
+  const goal=P?(+(S.members.get(P)||{}).goal||0):S.scope==='me'?(+(S.members.get(S.me)||{}).goal||0):0;
+  const revs=P?all.filter(x=>(x.e.review||'').trim()||+x.e.rating>0).sort((a,b)=>(b.e.updatedAt||0)-(a.e.updatedAt||0)).slice(0,6):[];
+  const memb=[...S.members.keys()].map(u=>({u,n:[...(S.entries.get(u)||new Map()).values()].filter(e=>e.status==='finished'&&(e.finish||'').startsWith(Y)).length})).sort((a,b)=>b.n-a.n);
   const maxP=Math.max(300,...uniq.map(x=>+S.books.get(x.bid).pages||0));
   const per=MONTHS.map((_,i)=>fin.filter(x=>+x.e.finish.slice(5,7)===i+1).length),pm=Math.max(1,...per);
   const tc={};fin.forEach(x=>(x.e.tropes||[]).forEach(t=>tc[t]=(tc[t]||0)+1));
@@ -313,10 +317,10 @@ function renderHome(){
   const pct=goal?Math.min(1,fin.length/goal):0;
   view.innerHTML=`
   <section class="band hero"><div class="wrap">
-    <div class="herohead"><div><h1>${S.scope==='me'?'My reading year':'Our reading year'}</h1>
-      <p>${S.scope==='me'?`${esc(nameOf(S.me))}'s shelf of books finished in ${Y}`:`Every book the club finished in ${Y}`}</p></div>
+    ${P?'<a class="back" href="#" style="margin:0 0 4px">‹ Back to my shelf</a>':''}<div class="herohead"><div class="who" style="gap:14px">${P?avatar(P,1):''}<div><h1>${P?`${esc(pn)}'s reading year`:S.scope==='me'?'My reading year':'Our reading year'}</h1>
+      <p>${P?`${esc(pn)}'s shelf of books finished in ${Y}`:S.scope==='me'?`${esc(nameOf(S.me))}'s shelf of books finished in ${Y}`:`Every book the club finished in ${Y}`}</p></div></div>
       <div class="ctrls">
-        <div class="seg" role="group" aria-label="Whose books"><button type="button" data-scope="me" aria-pressed="${S.scope==='me'}">Just me</button><button type="button" data-scope="club" aria-pressed="${S.scope==='club'}">Whole club</button></div>
+        ${P?'':`<div class="seg" role="group" aria-label="Whose books"><button type="button" data-scope="me" aria-pressed="${S.scope==='me'}">Just me</button><button type="button" data-scope="club" aria-pressed="${S.scope==='club'}">Whole club</button></div>`}
         <div class="yr"><button type="button" data-yr="-1" aria-label="Previous year">‹</button><span>${Y}</span><button type="button" data-yr="1" aria-label="Next year">›</button></div>
       </div></div>
     ${S.stale?`<p class="note" style="margin-top:16px">The shared shelf can't be reached right now, so this may be out of date.</p>`:''}
@@ -334,7 +338,9 @@ function renderHome(){
       <div class="card tape"><h2>Books per month</h2><div class="months">${per.map((n,i)=>`<div class="mo">${n?`<em>${n}</em>`:''}<i style="height:${n/pm*85}%"></i><span aria-label="${MONTHS[i]}">${MONTHS[i].charAt(0)}</span></div>`).join('')}</div></div>
       <div class="card tape"><h2>Favourite tropes</h2>${tops.length?`<div class="chips">${tops.map(([t,n])=>`<span class="chip">${esc(t)} <b>${n}</b></span>`).join('')}</div>`:'<p class="muted">Tag tropes on a finished book and they gather here.</p>'}</div>
       <div class="card tape"><h2>Reading right now</h2>${reading.length?`<ul class="list">${reading.slice(0,6).map(x=>{const b=S.books.get(x.bid);return `<li><a href="#book-${x.bid}"><span class="mini">${cover(b)}</span><span><b>${esc(b.title)}</b><br><span class="sm muted">${esc(b.author)}${S.scope==='club'?' · '+esc(nameOf(x.uid)):''}</span></span></a></li>`}).join('')}</ul>`:'<p class="muted">Nothing on the nightstand.</p>'}</div>
-      <div class="card tape"><h2>Club favourites</h2>${favs.length?`<ul class="list">${favs.map(f=>{const b=S.books.get(f.id);return `<li><a href="#book-${f.id}"><span class="mini">${cover(b)}</span><span><b>${esc(b.title)}</b><br>${stars(f.v)} <span class="sm muted">${f.v.toFixed(1)} from ${f.n} reader${f.n>1?'s':''}</span></span></a></li>`}).join('')}</ul>`:'<p class="muted">Rate a book and the club\'s top picks show here.</p>'}</div>
+      ${P?`<div class="card tape"><h2>${esc(pn)}'s thoughts</h2>${revs.length?`<ul class="list">${revs.map(x=>{const b=S.books.get(x.bid);return `<li><a href="#book-${x.bid}" style="align-items:flex-start"><span class="mini">${cover(b)}</span><span><b>${esc(b.title)}</b><br>${+x.e.rating?stars(x.e.rating)+' ':''}${+x.e.spice?flames(+x.e.spice):''}${(x.e.review||'').trim()?`<br><span class="sm" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(x.e.review)}</span>`:''}</span></a></li>`}).join('')}</ul>`:'<p class="muted">No ratings or reviews yet.</p>'}</div>`:''}
+      ${P?'':`<div class="card tape"><h2>Club members</h2>${memb.length?`<ul class="list">${memb.map(m=>okUid(m.u)?`<li><a href="#reader-${m.u}">${avatar(m.u)}<span><b>${esc(nameOf(m.u))}</b>${m.u===S.me?' <span class="sm muted">(you)</span>':''}<br><span class="sm muted">${m.n} finished in ${Y}</span></span></a></li>`:'').join('')}</ul>`:'<p class="muted">Nobody here yet.</p>'}</div>`}
+      ${P?'':`<div class="card tape"><h2>Club favourites</h2>${favs.length?`<ul class="list">${favs.map(f=>{const b=S.books.get(f.id);return `<li><a href="#book-${f.id}"><span class="mini">${cover(b)}</span><span><b>${esc(b.title)}</b><br>${stars(f.v)} <span class="sm muted">${f.v.toFixed(1)} from ${f.n} reader${f.n>1?'s':''}</span></span></a></li>`}).join('')}</ul>`:'<p class="muted">Rate a book and the club\'s top picks show here.</p>'}</div>`}
     </div>
   </div></section>
   <section class="band" style="padding-top:0"><div class="wrap"><a class="btn" href="#library">Open the whole library (${S.books.size} book${S.books.size===1?'':'s'})</a></div></section>`;
@@ -393,7 +399,7 @@ async function loadComments(bid){if(!sb||!S.me)return;const r=await sb.from('com
   if(r.error){const el=$('#chat');if(el)el.innerHTML='<p class="muted">The chat isn\'t switched on yet. Your organiser needs to run one setup step.</p>';$('#chatF')?.setAttribute('hidden','');return}
   comments.set(bid,r.data);drawChat(bid)}
 function drawChat(bid){const el=$('#chat');if(!el||curBook!==bid)return;const list=comments.get(bid)||[];
-  el.innerHTML=list.length?list.map(c=>`<article class="msg${c.user_id===S.me?' me':''}"><div class="who">${avatar(c.user_id)}<span>${esc(nameOf(c.user_id))} <span class="sm muted" style="font-weight:400">${esc(ago(c.created_at))}</span></span>${c.user_id===S.me||S.owner?`<button type="button" class="x" data-delc="${esc(c.id)}" aria-label="Delete note" title="Delete">×</button>`:''}</div>
+  el.innerHTML=list.length?list.map(c=>`<article class="msg${c.user_id===S.me?' me':''}"><div class="who"><a href="#reader-${okUid(c.user_id)?c.user_id:''}" style="display:flex;gap:10px;align-items:center;text-decoration:none">${avatar(c.user_id)}<span>${esc(nameOf(c.user_id))} <span class="sm muted" style="font-weight:400">${esc(ago(c.created_at))}</span></span></a>${c.user_id===S.me||S.owner?`<button type="button" class="x" data-delc="${esc(c.id)}" aria-label="Delete note" title="Delete">×</button>`:''}</div>
     ${c.spoiler?`<button type="button" class="spoil" data-spoil><span class="sm">Spoiler: tap to reveal</span><span class="review">${esc(c.body)}</span></button>`:`<p class="review">${esc(c.body)}</p>`}</article>`).join(''):'<p class="muted">No notes yet. Start the conversation!</p>'}
 function bindChat(bid){
   $('#chat').addEventListener('click',async ev=>{const sp=ev.target.closest('[data-spoil]');if(sp){sp.classList.add('open');return}
@@ -408,7 +414,7 @@ function bindChat(bid){
 function monthName(m){const [y,mo]=String(m).split('-');return MONTHS[+mo-1]?MONTHS[+mo-1]+' '+y:m}
 function updateClub(id){
   const el=$('#club');if(!el)return;const others=entriesFor(id).filter(x=>x.uid!==S.me);
-  el.innerHTML=others.length?others.map(({uid,e})=>`<article class="entry"><div class="who">${avatar(uid)}<span>${esc(nameOf(uid))}<br><span class="sm muted" style="font-weight:400">${esc(STATUS[e.status]||'')}${e.finish?' · '+esc(e.finish):''}</span></span></div>
+  el.innerHTML=others.length?others.map(({uid,e})=>`<article class="entry"><a class="who" style="text-decoration:none" href="#reader-${okUid(uid)?uid:''}">${avatar(uid)}<span>${esc(nameOf(uid))}<br><span class="sm muted" style="font-weight:400">${esc(STATUS[e.status]||'')}${e.finish?' · '+esc(e.finish):''}</span></span></a>
     ${+e.rating||+e.spice?`<div>${+e.rating?stars(e.rating)+' ':''}${+e.spice?flames(+e.spice):''}</div>`:''}
     ${(e.tropes||[]).length?`<div class="chips">${e.tropes.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}
     ${e.fav?`<p class="sm" style="margin:0"><b>Favourite character:</b> ${esc(e.fav)}</p>`:''}
@@ -524,8 +530,8 @@ $('#signOut').addEventListener('click',async()=>{meDlg.close();if(sb){await sb.a
 /* ---------- routing and events ---------- */
 let curBook=null;
 let curPage='home';
-function route(){const h=location.hash.slice(1);curBook=h.startsWith('book-')?h.slice(5):null;curPage=curBook?'book':h==='library'?'library':'home';
-  document.querySelectorAll('[data-tab]').forEach(t=>t.toggleAttribute('aria-current',false));const tab=document.querySelector(`[data-tab="${curPage==='book'?'library':curPage}"]`);if(tab)tab.setAttribute('aria-current','page');
+function route(){const h=location.hash.slice(1);curBook=h.startsWith('book-')?h.slice(5):null;S.who=h.startsWith('reader-')&&okUid(h.slice(7))?h.slice(7):null;curPage=curBook?'book':h==='library'?'library':S.who?'reader':'home';
+  document.querySelectorAll('[data-tab]').forEach(t=>t.toggleAttribute('aria-current',false));const tab=document.querySelector(`[data-tab="${curPage==='book'?'library':curPage==='reader'?'home':curPage}"]`);if(tab)tab.setAttribute('aria-current','page');
   if(curBook)renderBook(curBook);else if(curPage==='library')renderLibraryPage();else renderHome();window.scrollTo(0,0)}
 function refresh(){if(curBook){if(!$('#bhead')||!S.books.has(curBook)&&$('#bhead'))return renderBook(curBook);if(!view.querySelector('[data-f]'))return renderBook(curBook);if(!dirty&&(S.entries.get(S.me)?.get(curBook)?.updatedAt||0)!==renderedFrom)return renderBook(curBook);updateHead(curBook);updateClub(curBook)}else if(curPage==='library'){if($('#lib'))renderLib();else renderLibraryPage()}else renderHome()}
 let rT;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{if(curPage==='library')renderLib();else refresh()},120)};
