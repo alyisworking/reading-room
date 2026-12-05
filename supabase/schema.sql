@@ -16,6 +16,7 @@ create table if not exists public.members (
   nick text not null default '' check (char_length(nick) <= 40),
   goal int not null default 24 check (goal between 1 and 999),
   is_admin boolean not null default false,
+  theme jsonb,
   joined_at timestamptz not null default now()
 );
 create table if not exists public.books (
@@ -32,6 +33,8 @@ create table if not exists public.entries (
   updated_at timestamptz not null default now(),
   primary key (user_id, book_id)
 );
+
+alter table public.members add column if not exists theme jsonb;   -- for databases set up before themes existed
 
 -- 3. Helpers
 create or replace function public.is_member() returns boolean
@@ -72,7 +75,7 @@ grant select on public.members to authenticated;
 grant select, insert, update, delete on public.books, public.entries to authenticated;
 revoke all on public.club from authenticated;
 revoke update on public.members from authenticated;
-grant update (nick, goal) on public.members to authenticated;   -- nobody can make themselves admin
+grant update (nick, goal, theme) on public.members to authenticated;   -- nobody can make themselves admin
 
 drop policy if exists "books read" on public.books;
 create policy "books read" on public.books for select to authenticated using (public.is_member());
