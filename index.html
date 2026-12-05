@@ -90,7 +90,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .mo{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:13px;color:var(--muted)}
 .mo i{display:block;width:100%;max-width:28px;background:var(--pink);border:1.5px solid var(--berry);border-radius:5px 5px 0 0;min-height:2px}
 .mo em{font:700 18px var(--hf);color:var(--ink)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}#genreChips{max-height:188px;overflow-y:auto;padding:2px}
 .chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;font-size:14px}
 button.chip{min-height:36px}button.chip[aria-pressed=true]{background:var(--sage);color:var(--tabink);border-color:var(--sage)}
 .list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -221,11 +221,10 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <h2 id="bookDlgT">Add a book</h2>
   <label class="f">Title<input name="title" required maxlength="200"></label>
   <label class="f">Author<input name="author" required maxlength="120"></label>
+  <div><div class="lbl2">Genres <span class="sm">(tap all that fit)</span></div><div class="chips" id="genreChips"></div>
+    <div class="qrow" style="margin-top:8px"><input class="f" id="genreIn" style="border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px;padding:0 12px;width:100%" placeholder="Add your own genre" maxlength="40"><button class="btn small" type="button" id="genreAdd" style="min-height:44px">Add</button></div></div>
   <div class="row">
     <label class="f">Pages<input name="pages" type="number" min="1" max="9999" inputmode="numeric"></label>
-    <label class="f">Genre<input name="genre" maxlength="60" list="genres"></label>
-  </div>
-  <div class="row">
     <label class="f">Series and number<input name="series" maxlength="80" placeholder="e.g. Book 2 of 3"></label>
     <label class="f">Club pick month<input name="pick" type="month"></label>
   </div>
@@ -234,7 +233,6 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <p class="saved" id="bookMsg"></p>
   <div class="dact"><button class="btn danger" type="button" id="delBook" hidden>Delete book</button><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn solid" id="bookSave">Save book</button></div>
 </form></dialog>
-<datalist id="genres"><option>Romantasy</option><option>Fantasy</option><option>Romance</option><option>Thriller</option><option>Mystery</option><option>Literary fiction</option><option>Sci-fi</option><option>Horror</option><option>Historical</option><option>Non-fiction</option><option>Memoir</option></datalist>
 
 <dialog id="meDlg"><form id="meForm" method="dialog">
   <h2>My reader card</h2>
@@ -262,6 +260,8 @@ const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov',
 const SPINES=[['#f3b7c8','#3b1f2c'],['#c3d7bb','#24331f'],['#a9c6e3','#1c2b3c'],['#f4d690','#3d2e0a'],['#d9c4ef','#2e1f45'],['#e8909f','#3b0f1f'],['#7fa58b','#f6fbf3'],['#6c6f9e','#f4f2ff'],['#f2ad86','#3a1a08'],['#c98399','#fff3f6'],['#94bdb7','#10302d'],['#eadac6','#3a2a1a']];
 const TROPES=['Enemies to lovers','Slow burn','Found family','Grumpy x sunshine','Forced proximity','Second chance','Fake dating','Morally grey','Chosen one','Small town','Dark academia','Heist','Unreliable narrator','Dual timeline','Friends to lovers','Who did this to you','Only one bed','Court intrigue'];
 const SUBS=[['plot','Plot'],['writing','Writing'],['characters','Characters'],['world','World-building'],['romance','Romance']];
+const GENRES=['Romantasy','Fantasy','Dark fantasy','Romance','Dark romance','Contemporary romance','Romcom','Spicy romance','Paranormal romance','Historical romance','Sports romance','Mafia romance','Thriller','Psychological thriller','Mystery','Cozy mystery','Crime','Horror','Gothic','Sci-fi','Dystopian','Literary fiction','Historical fiction','Young adult','New adult','Retelling','Magical realism','Non-fiction','Memoir','Self-help','Poetry','Graphic novel','Classics'];
+const genresOf=b=>Array.isArray(b.genres)?b.genres:(b.genre?String(b.genre).split(/,\s*/).filter(Boolean):[]);
 const STATUS={reading:'Reading now',finished:'Finished',want:'Want to read',dnf:'Did not finish'};
 const S={books:new Map(),members:new Map(),entries:new Map(),names:{},me:null,db:null,user:null,assets:null,canWrite:true,owner:false,year:new Date().getFullYear(),scope:'me',q:'',filt:'all',loaded:false,stale:false};
 const subs=new Map();
@@ -374,7 +374,7 @@ function renderBook(id){
 function updateHead(id){
   const el=$('#bhead'),b=S.books.get(id);if(!el||!b)return;const v=clubAvg(id),es=entriesFor(id);
   el.innerHTML=`<div>${cover(b)}</div><div><h1>${esc(b.title)}</h1><p class="byline">${esc(b.author)}</p>
-   <div class="meta">${b.pages?`<span class="chip">${esc(b.pages)} pages</span>`:''}${b.genre?`<span class="chip">${esc(b.genre)}</span>`:''}${b.series?`<span class="chip">${esc(b.series)}</span>`:''}${b.pick?`<span class="chip">Club pick, ${esc(monthName(b.pick))}</span>`:''}</div>
+   <div class="meta">${b.pages?`<span class="chip">${esc(b.pages)} pages</span>`:''}${genresOf(b).map(g=>`<span class="chip">${esc(g)}</span>`).join('')}${b.series?`<span class="chip">${esc(b.series)}</span>`:''}${b.pick?`<span class="chip">Club pick, ${esc(monthName(b.pick))}</span>`:''}</div>
    <p style="margin:0">${v?`${stars(v)} <b>${v.toFixed(1)}</b> club average`:'No ratings yet'}</p>
    <p class="sm muted" style="margin:6px 0 16px">${es.length?`On ${es.length} reader${es.length>1?'s\'':'\'s'} shelf: ${es.map(x=>esc(nameOf(x.uid))).join(', ')}`:'Nobody has shelved it yet.'}</p>
    ${S.canWrite&&S.db?`<button class="btn small" type="button" data-edit="${id}">Edit book details</button>`:''}</div>`;
@@ -442,11 +442,18 @@ function queueSave(){
 }
 
 /* ---------- dialogs ---------- */
+let pickGenres=[];
+function drawGenres(){const used=[...S.books.values()].flatMap(genresOf);const all=[...new Set([...GENRES,...used,...pickGenres])];
+  $('#genreChips').innerHTML=all.map(g=>`<button type="button" class="chip" aria-pressed="${pickGenres.includes(g)}" data-genre="${esc(g)}">${esc(g)}</button>`).join('')}
+$('#genreChips').addEventListener('click',ev=>{const b=ev.target.closest('[data-genre]');if(!b)return;const g=b.dataset.genre;pickGenres=pickGenres.includes(g)?pickGenres.filter(x=>x!==g):[...pickGenres,g];b.setAttribute('aria-pressed',pickGenres.includes(g))});
+const addGenre=()=>{const i=$('#genreIn'),g=i.value.trim().replace(/\s+/g,' ');if(g){const hit=[...$('#genreChips').querySelectorAll('[data-genre]')].map(x=>x.dataset.genre).find(x=>x.toLowerCase()===g.toLowerCase())||g;if(!pickGenres.includes(hit))pickGenres.push(hit);drawGenres()}i.value=''};
+$('#genreAdd').addEventListener('click',addGenre);$('#genreIn').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();addGenre()}});
 const bookDlg=$('#bookDlg'),bookForm=$('#bookForm');let editing=null;
 function openBook(id){
   if(!S.db){alertNote('Sign in to add books.');return}
   editing=id||null;const b=id?S.books.get(id):{};bookForm.reset();
-  for(const k of ['title','author','pages','genre','series','pick'])bookForm.elements[k].value=b[k]??'';
+  for(const k of ['title','author','pages','series','pick'])bookForm.elements[k].value=b[k]??'';
+  pickGenres=[...genresOf(b)];drawGenres();
   $('#bookDlgT').textContent=id?'Edit book details':'Add a book';$('#statusLbl').hidden=!!id;$('#coverLbl').hidden=!S.assets;
   $('#delBook').hidden=!(id&&S.owner);$('#delBook').textContent='Delete book';delete $('#delBook').dataset.sure;$('#bookMsg').textContent='';bookDlg.showModal();
 }
@@ -454,7 +461,7 @@ function alertNote(t){const n=document.createElement('p');n.className='note';n.t
 bookForm.addEventListener('submit',async ev=>{
   if(ev.submitter&&ev.submitter.value==='cancel')return;ev.preventDefault();
   const f=bookForm.elements,id=editing||newId(),prev=editing?S.books.get(editing):{};
-  const body={...prev,title:f.title.value.trim(),author:f.author.value.trim(),pages:Math.max(0,parseInt(f.pages.value)||0)||null,genre:f.genre.value.trim(),series:f.series.value.trim(),pick:f.pick.value,addedBy:prev.addedBy||S.me,addedAt:prev.addedAt||Date.now()};
+  const body={...prev,title:f.title.value.trim(),author:f.author.value.trim(),pages:Math.max(0,parseInt(f.pages.value)||0)||null,genres:[...pickGenres],genre:pickGenres.join(', '),series:f.series.value.trim(),pick:f.pick.value,addedBy:prev.addedBy||S.me,addedAt:prev.addedAt||Date.now()};
   if(!body.title||!body.author)return;
   if(!Number.isInteger(body.color))body.color=hashOf(body.title+Date.now())%SPINES.length;
   $('#bookSave').disabled=true;const m=$('#bookMsg');
