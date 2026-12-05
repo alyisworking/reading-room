@@ -562,12 +562,12 @@ function signInView(mode){
   $('#authF').addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.target.elements,m=$('#authMsg'),btn=ev.target.querySelector('button.solid');btn.disabled=true;m.textContent='One moment…';
     try{
       if(!join){const email=f.email.value.trim(),password=f.pw.value;
-        const r=create?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+        const r=create?await sb.auth.signUp({email,password,options:{data:{club_code:f.code.value.trim(),display_name:f.nick.value.trim()}}}):await sb.auth.signInWithPassword({email,password});
         if(r.error)throw r.error;
         if(create&&!r.data.session){m.textContent='Check your email to confirm your account, then sign in here.';return}}
       if(join||create){const r=await sb.rpc('join_club',{club_code:f.code.value.trim(),display_name:f.nick.value.trim()});if(r.error)throw r.error;if(!r.data){m.textContent='That club code doesn\'t match. Check it with your organiser.';return}}
       await enter();
-    }catch(e){console.warn(e);m.textContent=e&&e.message?e.message:'Something went wrong. Try again.'}finally{btn.disabled=false}});
+    }catch(e){console.warn(e);const t=(e&&e.message)||'';m.textContent=/database error|club code/i.test(t)?'That club code doesn\'t match. Check it with your organiser.':t||'Something went wrong. Try again.'}finally{btn.disabled=false}});
 }
 async function enter(){
   if(recovering)return;

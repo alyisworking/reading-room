@@ -61,6 +61,8 @@ end $$;
 revoke execute on function public.join_club(text, text) from public, anon;
 grant execute on function public.join_club(text, text) to authenticated;
 
+-- 3b. Sign-ups need the club code: see supabase/lock-signups.sql (run it right after this file).
+
 -- 4. Who can do what
 alter table public.members enable row level security;
 alter table public.books   enable row level security;

@@ -18,6 +18,7 @@ It runs on two free services: **Supabase** (database, logins, photos) and **GitH
 3. Open `supabase/schema.sql` from this folder, copy all of it, and paste it in.
 4. On the line with `CHANGE-ME-TO-A-SECRET-CODE`, replace that text with your own club code (for example `velvet-dragons-2026`). Keep the quote marks.
 5. Click **Run**. It should say "Success. No rows returned".
+   Then do the same with `supabase/lock-signups.sql`, so only people with the club code can create an account.
 6. Go to **Authentication > URL Configuration**. Set **Site URL** to your app's address (e.g. `https://yourname.github.io/reading-room/`), add the same address under **Redirect URLs**, and save. Otherwise email links go to `localhost:3000`.
 7. Go to **Authentication > Sign In / Providers > Email** and turn **off** "Confirm email", then save. (The free plan can only send a few emails an hour, so confirmation emails would block people from joining.)
 8. Go to **Project Settings > API** (or the **Connect** button) and copy the **Project URL** and the **anon / publishable key**. Send both to Claude. They're safe to share, because the database rules protect the data.
@@ -36,6 +37,8 @@ Claude creates the repository and puts the code in it for you. Then:
 3. On iPhone, open the link in Safari, tap **Share**, then **Add to Home Screen**. On Android, open it in Chrome and tap **Install** (or menu > **Add to Home screen**). On a computer, use the **Install** tab or the install icon in the address bar.
 
 ## Good to know
+- **Who can get in:** an account can only be created with the club code, and only club members can see books, reviews or each other. Each person can change only their own journal entries and reader card. Books can be edited by any member, and deleted by whoever added them or the admin.
+- **Adding someone by hand in Supabase** (Add user / Invite) won't work with the club-code lock on. Send them the link and code instead.
 - **Forgotten passwords:** in Supabase go to **Authentication > Users**, find the person, and use **Send password recovery** or delete them so they can sign up again.
 - **Changing the club code:** run `update club set code = 'new-code';` in the SQL Editor. People who already joined stay in.
 - **Photos:** cover and spine photos can be viewed by anyone who has a photo's direct link. Only members can upload them.
