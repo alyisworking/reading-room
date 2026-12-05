@@ -10,7 +10,7 @@
   var ink=lum(p)>.35?'#2e2a36':'#f3eee6',dink=lum(d)>.35?'#2e2a36':'#f3eee6',fonts={hand:"Caveat,'Segoe Print',cursive",serif:"'Playfair Display',Georgia,serif",fancy:"Cinzel,Georgia,serif",clean:"Outfit,system-ui,sans-serif"},mx=function(x,pc,y){return 'color-mix(in srgb,'+x+' '+pc+'%,'+y+')'};
   var v={'--desk':d,'--paper':p,'--card':mx(p,'94',ink),'--bg':mx(p,'90',ink),'--ink':ink,'--deskink':dink,'--muted':mx(ink,'62',p),'--dot':mx(ink,'12',p),'--line':mx(ink,'16',p),'--pink':mx(a,'55',p),'--sage':mx(a,'30',p),'--tabink':ink,'--berry':a,'--blush':mx(a,'18',p),'--off':mx(ink,'16',p),'--wood':mx(a,'60',ink),'--hf':fonts[c.font]||fonts.hand,'--hk':c.font==='fancy'?'.72':c.font==='hand'?'1':'.82'};
   r.style.colorScheme=lum(p)>.35?'light':'dark';for(var k in v)r.style.setProperty(k,v[k]);}
- var tc=getComputedStyle(r).getPropertyValue('--sage').trim();var m=document.querySelector('meta[name=theme-color]');if(m&&s!=='notebook')m.content=s==='fantasy'?'#121620':s==='regal'?'#4a0f22':s==='coquette'?'#f7d3df':(t.custom&&t.custom.desk)||'#c3d7bb'};
+ var tc=getComputedStyle(r).getPropertyValue('--sage').trim();var m=document.querySelector('meta[name=theme-color]');if(m&&s!=='notebook')m.content=s==='fantasy'?'#121620':s==='regal'?'#4a0f22':s==='christmas'?'#14402c':s==='coquette'?'#f7d3df':(t.custom&&t.custom.desk)||'#c3d7bb'};
  __applySkin(JSON.parse(localStorage.getItem('rr-theme')||'null'))}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -20,7 +20,7 @@
 <title>The Reading Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Mountains+of+Christmas:wght@700&family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a reading diary passed around the club: cosy, handwritten, tidy.
    IDEA: a dotted notebook on a desk, with divider tabs, washi tape and a doodled bookshelf.
@@ -201,6 +201,23 @@ html[data-skin=regal] h2{background:linear-gradient(transparent 90%,var(--gold) 
 html[data-skin=regal] .tile,html[data-skin=regal] .card{border:1px solid #c9a24a;box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 5px #c9a24a66;border-radius:3px}
 html[data-skin=regal] .tape::before{width:12px;height:12px;margin-left:-6px;top:-7px;background:var(--gold);opacity:1;transform:rotate(45deg);border-radius:1px;box-shadow:0 0 0 3px var(--card)}
 html[data-skin=regal] .tabs a,html[data-skin=regal] .tabs button{border:1px solid #c9a24a;border-bottom:0}
+/* christmas */
+html[data-skin=christmas]{color-scheme:light;--desk:#14402c;--deskink:#fbf3e4;--paper:#fffaf1;--card:#fffdf8;--bg:#fbf3e4;--ink:#2b2320;--muted:#76675c;--dot:#efe3cf;--line:#eadbc3;--pink:#f3c3c3;--sage:#cfe3cf;--tabink:#1f3a2a;--berry:#b3262e;--blush:#fbe3e1;--off:#eadfcf;--wood:#8a5a34;--gold:#d9a640;--hf:'Mountains of Christmas',Georgia,serif;--hk:.95}
+html[data-skin=christmas] body{background:#14402c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg stroke='%23ffffff' stroke-width='1.2' stroke-linecap='round' opacity='.22'%3E%3Cpath d='M15 8v14M8 15h14M10 10l10 10M20 10L10 20'/%3E%3Cpath d='M45 38v10M40 43h10M41.5 39.5l7 7M48.5 39.5l-7 7'/%3E%3C/g%3E%3C/svg%3E") 0 0/60px 60px}
+html[data-skin=christmas] .page{background-image:radial-gradient(#f0e3cc 1.3px,transparent 1.6px);background-size:22px 22px;border-radius:10px}
+html[data-skin=christmas] .page::before{display:block;left:18px;right:18px;top:4px;bottom:auto;width:auto;height:16px;background:radial-gradient(circle at 10px 9px,#d33a3a 0 4px,transparent 4.5px) 0 0/66px 16px repeat-x,radial-gradient(circle at 32px 9px,#2f8a4f 0 4px,transparent 4.5px) 0 0/66px 16px repeat-x,radial-gradient(circle at 54px 9px,#e8b84a 0 4px,transparent 4.5px) 0 0/66px 16px repeat-x,linear-gradient(#3a3a3a,#3a3a3a) 0 4px/100% 1.2px no-repeat}
+html[data-skin=christmas] h2{background:linear-gradient(transparent 60%,#f3c3c3 60%,#f3c3c3 92%,transparent 92%)}
+html[data-skin=christmas] .card:nth-child(even) h2{background:linear-gradient(transparent 60%,#cfe3cf 60%,#cfe3cf 92%,transparent 92%)}
+html[data-skin=christmas] .tape::before{background:repeating-linear-gradient(-45deg,#c62b33 0 7px,#fffaf1 7px 14px);opacity:.95;height:18px;border-radius:9px}
+html[data-skin=christmas] .tabs a,html[data-skin=christmas] .tabs button{background:#cfe3cf}html[data-skin=christmas] .tabs .add{background:#c62b33;color:#fffaf1}html[data-skin=christmas] .tabs [aria-current=page]{background:var(--paper)}
+html[data-skin=christmas] .mo i{background:#c62b33;border-color:#8e1c22}
+html[data-skin=christmas] .plank{background:repeating-linear-gradient(90deg,#8a5a34 0 40px,#7a4e2c 40px 80px)}
+/* welcome */
+.welcome{width:min(600px,94vw)}.welcome .inner{padding:26px;display:grid;gap:14px}
+.welcome ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.welcome li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
+.welcome li i{width:34px;height:34px;border-radius:50%;background:var(--sage);color:var(--tabink);display:grid;place-items:center;font:700 17px var(--hf);font-style:normal}
+.welcome li:nth-child(even) i{background:var(--pink)}
 /* custom: values come from the member's colour picks */
 html[data-skin=custom] .page::before{display:none}
 html[data-skin=custom] .tape::before{background:var(--pink)}
@@ -240,6 +257,20 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <div class="dact"><button class="btn danger" type="button" id="delBook" hidden>Delete book</button><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn solid" id="bookSave">Save book</button></div>
 </form></dialog>
 
+<dialog id="welDlg" class="welcome"><div class="inner">
+  <h2>Welcome to the Reading Room!</h2>
+  <p style="margin:0">Thank you so much for joining and giving this a try. This is our little club's shared reading journal. The more you add, the more fun it gets for everyone, so keep your shelf and reader card up to date as you read.</p>
+  <div class="lbl2" style="margin:4px 0 0">A quick refresher</div>
+  <ol>
+    <li><i>1</i><span><b>Add a book</b> with the Add book tab. Type the title and author, then tap <b>Find book details</b> to fill in the cover, pages and genres.</span></li>
+    <li><i>2</i><span><b>Write your journal page</b> on each book: rating, spice, tropes, review and favourite quotes. It saves as you type.</span></li>
+    <li><i>3</i><span><b>Finished a book?</b> Add a photo of its spine and it will stand on your shelf looking like the real thing.</span></li>
+    <li><i>4</i><span><b>Change your look</b> by tapping <b>Me</b>. Pick Notebook, Pink coquette, Dark fantasy, Regal maroon, Christmas or your own colours. Add a profile photo and your reading goal there too.</span></li>
+    <li><i>5</i><span><b>See the club:</b> tap anyone's name to visit their profile, and chat about each book at the bottom of its page. Tick "Hide as a spoiler" to keep surprises safe.</span></li>
+    <li><i>6</i><span><b>Keep it handy:</b> on iPhone tap Share, then Add to Home Screen. On Android or a computer use Install.</span></li>
+  </ol>
+  <div class="dact"><button class="btn" type="button" id="welMe">Set up my reader card</button><button class="btn solid" type="button" id="welGo">Let's read</button></div>
+</div></dialog>
 <dialog id="meDlg"><form id="meForm" method="dialog">
   <h2>My reader card</h2>
   <p class="muted sm" style="margin:0">This is how the club sees you on each book page.</p>
@@ -248,7 +279,7 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <label class="f">Books I want to read this year<input name="goal" type="number" min="1" max="999" inputmode="numeric"></label>
   <div><div class="lbl2">My look</div><div class="skins" id="skins"></div></div>
   <div class="cust" id="cust"><label class="f">Background<input type="color" name="cdesk" value="#e6e1d6"></label><label class="f">Page<input type="color" name="cpaper" value="#fffdf7"></label><label class="f">Accent<input type="color" name="caccent" value="#e07a9a"></label><label class="f">Heading style<select name="cfont"><option value="hand">Handwritten</option><option value="serif">Elegant serif</option><option value="fancy">Storybook capitals</option><option value="clean">Clean and simple</option></select></label></div>
-  <p class="muted sm" style="margin:0">Only you see your look. Everyone else keeps their own.</p>
+  <p class="muted sm" style="margin:0">Only you see your look. Everyone else keeps their own. <button class="btn small" type="button" id="showWel" style="margin-left:4px">Show the welcome tips</button></p>
   <p class="saved" id="meMsg"></p>
   <p style="margin:0"><button class="btn small" type="button" id="signOut">Sign out</button></p>
   <div class="dact"><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn solid">Save</button></div>
@@ -275,7 +306,7 @@ const subs=new Map();
 const view=$('#view');
 
 const hashOf=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return h};
-const SKIN_SPINES={coquette:[['#f7b6c8','#5b2a3d'],['#fde3eb','#8a3a58'],['#e88aa6','#fff4f7'],['#f3d4e0','#6b2f46'],['#d9b8e6','#4a2556'],['#fff0f3','#c24a73'],['#c95a80','#fff0f5'],['#f6c7b8','#6b3226']],fantasy:[['#5a1f1a','#f1d9b5'],['#1f3a4a','#e8dcc0'],['#3a2a4f','#e8dcc0'],['#6b4a1a','#f3e2bf'],['#2d4a33','#e8dcc0'],['#7a2e12','#f6dcc0'],['#20242f','#e0ac48'],['#4a1d2e','#f1d9b5']],regal:[['#7a1830','#f3d98f'],['#2a1a3a','#e8c46c'],['#1d3b2e','#e8c46c'],['#e8c46c','#4a0f22'],['#5b0f22','#f3d98f'],['#3a1020','#e8c46c'],['#f3e4c4','#5b0f22'],['#8a5a1f','#fbeed0']]};
+const SKIN_SPINES={christmas:[['#b3262e','#fff6e8'],['#1f5c3a','#f6e7c4'],['#e9dcc2','#8e1c22'],['#d9a640','#3a1f10'],['#7d1a22','#f3d98f'],['#2f7a4c','#fffaf1'],['#fffaf1','#1f5c3a'],['#a83f2f','#fbeed0']],coquette:[['#f7b6c8','#5b2a3d'],['#fde3eb','#8a3a58'],['#e88aa6','#fff4f7'],['#f3d4e0','#6b2f46'],['#d9b8e6','#4a2556'],['#fff0f3','#c24a73'],['#c95a80','#fff0f5'],['#f6c7b8','#6b3226']],fantasy:[['#5a1f1a','#f1d9b5'],['#1f3a4a','#e8dcc0'],['#3a2a4f','#e8dcc0'],['#6b4a1a','#f3e2bf'],['#2d4a33','#e8dcc0'],['#7a2e12','#f6dcc0'],['#20242f','#e0ac48'],['#4a1d2e','#f1d9b5']],regal:[['#7a1830','#f3d98f'],['#2a1a3a','#e8c46c'],['#1d3b2e','#e8c46c'],['#e8c46c','#4a0f22'],['#5b0f22','#f3d98f'],['#3a1020','#e8c46c'],['#f3e4c4','#5b0f22'],['#8a5a1f','#fbeed0']]};
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const mixHex=(a,b,t)=>{const x=hx(a),y=hx(b);return toHex(x.map((v,i)=>v*(1-t)+y[i]*t))};
 const lumHex=h=>{const [r,g,b]=hx(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
@@ -553,7 +584,12 @@ $('#delBook').addEventListener('click',async ev=>{const b=ev.currentTarget;if(!b
   try{await S.db.doc('books/'+editing).delete();S.books.delete(editing);bookDlg.close();location.hash=''}catch(e){$('#bookMsg').textContent='Could not delete it.'}});
 const meDlg=$('#meDlg'),meForm=$('#meForm');
 $('#meBtn').addEventListener('click',()=>{if(!S.db||!S.me){alertNote('Sign in to set up your reader card.');return}const m=S.members.get(S.me)||{};meForm.elements.nick.value=m.nick||S.names[S.me]||'';meForm.elements.goal.value=m.goal||24;pickPic=m.avatar||'';drawPic();$('#meMsg').textContent='';pickTheme=structuredClone(curTheme()||{skin:'notebook'});drawSkins();meDlg.showModal()});
-const SKINS=[['notebook','Notebook',['#fffdf7','#f3b7c8','#c3d7bb','#a9c6e3']],['coquette','Pink coquette',['#fff6f8','#f9bfd0','#cf4f7a','#fde0ea']],['fantasy','Dark fantasy',['#121620','#ec7a3c','#24364a','#e0ac48']],['regal','Regal maroon',['#4a0f22','#e8c46c','#7f2440','#f8ead0']],['custom','My own colours',null]];
+const SKINS=[['notebook','Notebook',['#fffdf7','#f3b7c8','#c3d7bb','#a9c6e3']],['coquette','Pink coquette',['#fff6f8','#f9bfd0','#cf4f7a','#fde0ea']],['fantasy','Dark fantasy',['#121620','#ec7a3c','#24364a','#e0ac48']],['christmas','Christmas',['#fffaf1','#c62b33','#1f5c3a','#d9a640']],['regal','Regal maroon',['#4a0f22','#e8c46c','#7f2440','#f8ead0']],['custom','My own colours',null]];
+const welDlg=$('#welDlg');const welDone=()=>{try{localStorage.setItem('rr-welcome-'+S.me,'1')}catch(e){}};
+welDlg.addEventListener('close',welDone);
+$('#welGo').addEventListener('click',()=>welDlg.close());
+$('#welMe').addEventListener('click',()=>{welDlg.close();$('#meBtn').click()});
+$('#showWel').addEventListener('click',()=>{meDlg.close();welDlg.showModal()});
 let pickTheme=null,pickPic='';
 function drawPic(){const el=$('#mePic');const c=SPINES[hashOf(S.me||'')%SPINES.length][0],u=okUrl(pickPic);el.innerHTML=u?`<img class="av" src="${esc(u)}" alt="" style="width:72px;height:72px;object-fit:cover">`:`<span class="av" style="width:72px;height:72px;font-size:34px;background:${c}">${esc((meForm.elements.nick.value||nameOf(S.me)).trim().charAt(0).toUpperCase()||'R')}</span>`;$('#picDel').hidden=!u}
 async function squareJpeg(file,size=320){const bmp=await createImageBitmap(file);const s=Math.min(bmp.width,bmp.height),cv=document.createElement('canvas');cv.width=cv.height=size;
@@ -660,6 +696,7 @@ async function enter(){
   S.db=shim;S.assets=uploader;S.canWrite=true;document.querySelector('.tabs').hidden=false;
   if(!entered){entered=true;sb.channel('club').on('postgres_changes',{event:'*',schema:'public'},later).subscribe()}
   route();await loadAll();
+  try{if(!localStorage.getItem('rr-welcome-'+S.me)){setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#welDlg').showModal()},600)}}catch(e){}
 }
 let entered=false;
 function newPwView(){
