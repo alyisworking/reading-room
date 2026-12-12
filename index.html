@@ -153,6 +153,24 @@ dialog form{padding:24px;display:grid;gap:14px}dialog h2{justify-self:start}
 .dact{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .danger{color:#c4313d}
 .foot{max-width:1240px;margin:0 auto;padding:22px 16px 30px;color:var(--muted);font-size:14px;text-align:center}
+/* reading plan */
+.planbar{height:16px;border:1.5px solid var(--line);border-radius:3px;background:var(--bg);overflow:hidden;margin-top:8px;max-width:520px}
+.planbar i{display:block;height:100%;background:repeating-linear-gradient(-45deg,var(--pink) 0 8px,color-mix(in srgb,var(--pink) 70%,var(--paper)) 8px 16px)}
+.tier{margin-top:34px}.tier:first-child{margin-top:8px}
+.tier>header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:16px}
+.tier>header .sm{font-weight:500}
+.pmonths{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:26px 22px}
+.pmonth h3{font-size:calc(32px*var(--hk,1));margin:0 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pmonth.now{outline:2px dashed var(--berry);outline-offset:4px}
+.pitems{list-style:none;margin:0;padding:0;display:grid}
+.pitem{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 12px;padding:14px 0;border-top:1.5px dashed var(--line)}.pitem:first-child{border-top:0;padding-top:4px}
+.tick{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--muted);display:grid;place-items:center;font-weight:700;margin-top:2px;color:transparent}
+.pitem.done .tick{background:var(--sage);border-color:var(--sage);color:var(--tabink)}.pitem.reading .tick{border:2.5px solid var(--berry)}
+.pitem .ttl{font-weight:600;line-height:1.3}.pitem .ttl a{text-decoration:none}.pitem .ttl a:hover{text-decoration:underline}
+.pitem.done .tt{background:linear-gradient(transparent 60%,var(--sage) 60%,var(--sage) 90%,transparent 90%)}
+.mark{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border:1.5px dashed var(--berry);color:var(--berry);border-radius:6px;font:700 13px Outfit;margin-left:6px;vertical-align:1px;transform:rotate(-4deg)}
+.pitem .pnote{margin:4px 0 0;font-size:14px;color:var(--muted);max-width:60ch}
+.pitem .ctrls{margin-top:8px;gap:8px}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){
  body{padding:0 0 calc(76px + env(safe-area-inset-bottom))}
@@ -230,6 +248,7 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <nav class="tabs" aria-label="Sections">
     <a href="#" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 20V5h3v15M9 20V7h3v13M14.5 20l-1-12.5 3-.5 2 12.8M3 20h18"/></svg>Shelf</a>
     <a href="#library" data-tab="library"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1"/><rect x="13" y="4" width="7" height="9" rx="1"/><path d="M4 17h16M4 20.5h10"/></svg>Library</a>
+    <a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24"><rect x="4.5" y="4" width="15" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M8 10.5l1.5 1.5 3-3M8 16h8"/></svg>Plan</a>
     <button class="add" id="addBtn" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add book</button>
     <button id="meBtn" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5"/></svg>Me</button>
     <button id="installBtn" type="button" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>Install</button>
@@ -258,6 +277,19 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <div class="dact"><button class="btn danger" type="button" id="delBook" hidden>Delete book</button><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn solid" id="bookSave">Save book</button></div>
 </form></dialog>
 
+<dialog id="planDlg"><form id="planForm" method="dialog">
+  <h2 id="planDlgT">Add to my plan</h2>
+  <label class="f">Title<input name="title" required maxlength="200"></label>
+  <label class="f">Author<input name="author" maxlength="120"></label>
+  <div class="row">
+    <label class="f">Month<select name="month"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option><option value="0">Stretch goal</option></select></label>
+    <label class="f">Section<input name="tier" maxlength="80" list="tierList" placeholder="e.g. Tier 1: The essentials"><datalist id="tierList"></datalist></label>
+    <label class="f">Mark<input name="mark" maxlength="4" placeholder="e.g. U or V"></label>
+  </div>
+  <label class="f">Why it's on the list<textarea name="note" maxlength="1000" style="min-height:112px"></textarea></label>
+  <p class="saved" id="planMsg"></p>
+  <div class="dact"><button class="btn danger" type="button" id="delPlan" hidden>Remove from plan</button><button class="btn" value="cancel" formnovalidate>Cancel</button><button class="btn solid" id="planSave">Save</button></div>
+</form></dialog>
 <dialog id="welDlg" class="welcome"><div class="inner">
   <h2>Welcome to the Reading Room!</h2>
   <p style="margin:0">Thank you so much for joining and giving this a try. This is our little club's shared reading journal. The more you add, the more fun it gets for everyone, so keep your shelf and reader card up to date as you read.</p>
@@ -302,7 +334,7 @@ const SUBS=[['plot','Plot'],['writing','Writing'],['characters','Characters'],['
 const GENRES=['Romantasy','Fantasy','Dark fantasy','Romance','Dark romance','Contemporary romance','Romcom','Spicy romance','Paranormal romance','Historical romance','Sports romance','Mafia romance','Thriller','Psychological thriller','Mystery','Cozy mystery','Crime','Horror','Gothic','Sci-fi','Dystopian','Literary fiction','Historical fiction','Young adult','New adult','Retelling','Magical realism','Non-fiction','Memoir','Self-help','Poetry','Graphic novel','Classics'];
 const genresOf=b=>Array.isArray(b.genres)?b.genres:(b.genre?String(b.genre).split(/,\s*/).filter(Boolean):[]);
 const STATUS={reading:'Reading now',finished:'Finished',want:'Want to read',dnf:'Did not finish'};
-const S={books:new Map(),members:new Map(),entries:new Map(),names:{},me:null,db:null,user:null,assets:null,canWrite:true,owner:false,year:new Date().getFullYear(),scope:'me',q:'',filt:'all',loaded:false,stale:false};
+const S={books:new Map(),members:new Map(),entries:new Map(),names:{},me:null,db:null,user:null,assets:null,canWrite:true,owner:false,year:new Date().getFullYear(),scope:'me',q:'',filt:'all',loaded:false,stale:false,plans:new Map(),plansOff:false,planYear:null,planWho:null};
 const subs=new Map();
 const view=$('#view');
 
@@ -334,6 +366,9 @@ const scoped=()=>{const out=[];for(const [uid,m] of S.entries){if(S.who?uid!==S.
 const clubAvg=bid=>{const r=entriesFor(bid).map(x=>+x.e.rating).filter(v=>v>0);return r.length?r.reduce((a,b)=>a+b,0)/r.length:0};
 
 /* ---------- home ---------- */
+function planCard(uid,show){if(!show)return '';const ys=planYears(uid);if(!ys.length)return '';const Y=defaultPlanYear(uid),its=[...planOf(uid,Y)].sort(planSort),mine=uid===S.me;
+  const todo=its.filter(i=>i.month&&planState(uid,i).st!=='finished'),mo=its.filter(i=>i.month).length,done=mo-todo.length;
+  return `<div class="card tape"><h2>${mine?'My':esc(nameOf(uid))+'\'s'} ${Y} plan</h2><p class="sm muted" style="margin:0 0 10px">${done} of ${mo} read${todo.length?'. Up next:':''}</p>${todo.length?`<ul class="list">${todo.slice(0,3).map(i=>`<li><a href="#plan${mine?'':'-'+uid}"><span class="mark" style="margin:0;min-width:44px">${MONTHS[i.month-1]}</span><span><b>${esc(i.title)}</b><br><span class="sm muted">${esc(i.author||'')}</span></span></a></li>`).join('')}</ul>`:''}<p style="margin:12px 0 0"><a class="btn small" href="#plan${mine?'':'-'+uid}">See the whole plan</a></p></div>`}
 function renderHome(){
   const Y=String(S.year),all=scoped();
   const fin=all.filter(x=>x.e.status==='finished'&&(x.e.finish||'').startsWith(Y)).sort((a,b)=>(a.e.finish||'').localeCompare(b.e.finish||''));
@@ -377,6 +412,7 @@ function renderHome(){
       <div class="card tape"><h2>Favourite tropes</h2>${tops.length?`<div class="chips">${tops.map(([t,n])=>`<span class="chip">${esc(t)} <b>${n}</b></span>`).join('')}</div>`:'<p class="muted">Tag tropes on a finished book and they gather here.</p>'}</div>
       <div class="card tape"><h2>Reading right now</h2>${reading.length?`<ul class="list">${reading.slice(0,6).map(x=>{const b=S.books.get(x.bid);return `<li><a href="#book-${x.bid}"><span class="mini">${cover(b)}</span><span><b>${esc(b.title)}</b><br><span class="sm muted">${esc(b.author)}${S.scope==='club'?' · '+esc(nameOf(x.uid)):''}</span></span></a></li>`}).join('')}</ul>`:'<p class="muted">Nothing on the nightstand.</p>'}</div>
       ${P?`<div class="card tape"><h2>${esc(pn)}'s thoughts</h2>${revs.length?`<ul class="list">${revs.map(x=>{const b=S.books.get(x.bid);return `<li><a href="#book-${x.bid}" style="align-items:flex-start"><span class="mini">${cover(b)}</span><span><b>${esc(b.title)}</b><br>${+x.e.rating?stars(x.e.rating)+' ':''}${+x.e.spice?flames(+x.e.spice):''}${(x.e.review||'').trim()?`<br><span class="sm" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(x.e.review)}</span>`:''}</span></a></li>`}).join('')}</ul>`:'<p class="muted">No ratings or reviews yet.</p>'}</div>`:''}
+      ${planCard(P||S.me,!P&&S.scope==='me'||!!P)}
       ${P?'':`<div class="card tape"><h2>Club members</h2>${memb.length?`<ul class="list">${memb.map(m=>okUid(m.u)?`<li><a href="#reader-${m.u}">${avatar(m.u)}<span><b>${esc(nameOf(m.u))}</b>${m.u===S.me?' <span class="sm muted">(you)</span>':''}<br><span class="sm muted">${m.n} finished in ${Y}</span></span></a></li>`:'').join('')}</ul>`:'<p class="muted">Nobody here yet.</p>'}</div>`}
       ${P?'':`<div class="card tape"><h2>Club favourites</h2>${favs.length?`<ul class="list">${favs.map(f=>{const b=S.books.get(f.id);return `<li><a href="#book-${f.id}"><span class="mini">${cover(b)}</span><span><b>${esc(b.title)}</b><br>${stars(f.v)} <span class="sm muted">${f.v.toFixed(1)} from ${f.n} reader${f.n>1?'s':''}</span></span></a></li>`}).join('')}</ul>`:'<p class="muted">Rate a book and the club\'s top picks show here.</p>'}</div>`}
     </div>
@@ -624,16 +660,73 @@ meForm.addEventListener('submit',async ev=>{if(ev.submitter&&ev.submitter.value=
 $('#addBtn').addEventListener('click',()=>openBook());
 $('#signOut').addEventListener('click',async()=>{meDlg.close();if(sb){await sb.auth.signOut();location.hash='';location.reload()}});
 
+/* ---------- reading plan ---------- */
+const MONTHS_FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const planOf=(uid,y)=>S.plans.get(uid+':'+y)||[];
+const planYears=uid=>[...S.plans.keys()].filter(k=>k.startsWith(uid+':')&&S.plans.get(k).length).map(k=>+k.split(':')[1]).sort();
+const tkey=t=>norm(String(t||'').split(':')[0]).replace(/^(the|a|an) /,'');
+function planBook(uid,it){const k=tkey(it.title);if(!k)return null;let best=null;
+  for(const [id,b] of S.books)if(tkey(b.title)===k){if(S.entries.get(uid)?.has(id))return id;best=best||id}return best}
+function planState(uid,it){const bid=planBook(uid,it),e=bid?S.entries.get(uid)?.get(bid):null;return{bid,e,st:e?e.status:''}}
+function defaultPlanYear(uid){const ys=planYears(uid),y=new Date().getFullYear();if(ys.includes(y))return y;const up=ys.find(v=>v>y);return up||ys[ys.length-1]||y}
+const planY=()=>S.planYear??defaultPlanYear(S.planWho||S.me);
+const planSort=(a,b)=>((a.month||13)-(b.month||13));
+function renderPlan(){
+  const P=S.planWho||S.me,mine=P===S.me,Y=planY(),items=[...planOf(P,Y)].sort(planSort),pn=nameOf(P);
+  const now=new Date(),thisMo=now.getFullYear()===Y?now.getMonth()+1:0;
+  const monthly=items.filter(i=>i.month),done=monthly.filter(i=>planState(P,i).st==='finished').length,sdone=items.filter(i=>!i.month&&planState(P,i).st==='finished').length,stretch=items.length-monthly.length;
+  const groups=[];for(const it of items){const t=it.month?(it.tier||''):'Stretch goals';let g=groups[groups.length-1];if(!g||g.t!==t){g={t,months:new Map()};groups.push(g)}const m=it.month||0;if(!g.months.has(m))g.months.set(m,[]);g.months.get(m).push(it)}
+  const rng=g=>{const ms=[...g.months.keys()].filter(Boolean);return ms.length?(ms.length>1?MONTHS[ms[0]-1]+' to '+MONTHS[ms[ms.length-1]-1]:MONTHS_FULL[ms[0]-1]):''};
+  const item=it=>{const {bid,e,st}=planState(P,it),b=bid?S.books.get(bid):null;
+    const lab=st==='finished'?`Finished${e.finish?' '+esc(e.finish):''}`:st?STATUS[st]:'';
+    return `<li class="pitem ${st==='finished'?'done':st==='reading'?'reading':''}"><span class="tick" aria-hidden="true">✓</span><div>
+      <div class="ttl"><span class="tt">${bid?`<a href="#book-${bid}">${esc(it.title)}</a>`:esc(it.title)}</span>${it.mark?`<span class="mark" title="Your mark">${esc(it.mark)}</span>`:''}</div>
+      <div class="sm muted">${esc(it.author||'')}${lab?` · <span class="badge" style="display:inline">${lab}</span>`:''}${b&&+e?.rating>0?' '+stars(e.rating):''}</div>
+      ${it.note?`<p class="pnote">${esc(it.note)}</p>`:''}
+      ${mine&&S.canWrite?`<div class="ctrls">${st==='finished'?'':st==='reading'?`<a class="btn small solid" href="#book-${bid}">Open my journal page</a>`:`<button class="btn small solid" type="button" data-pstart="${esc(it.id)}">Start reading</button>`}<button class="btn small" type="button" data-pedit="${esc(it.id)}">Edit</button></div>`:''}
+    </div></li>`};
+  view.innerHTML=`<section class="band hero"><div class="wrap">
+    ${mine?'':`<a class="back" href="#reader-${P}" style="margin:0 0 4px">‹ Back to ${esc(pn)}'s shelf</a>`}
+    <div class="herohead"><div class="who" style="gap:14px">${mine?'':avatar(P,1)}<div><h1>${mine?'My':esc(pn)+'\'s'} ${Y} reading plan</h1>
+      <p>${items.length?`${done} of ${monthly.length} monthly picks read${stretch?`, plus ${sdone} of ${stretch} stretch goal${stretch>1?'s':''}`:''}`:mine?'The books you mean to read, month by month. Only you can change your plan; the club can see it on your profile.':`${esc(pn)} hasn't made a plan for ${Y}.`}</p>
+      ${monthly.length?`<div class="planbar" role="img" aria-label="${done} of ${monthly.length} read"><i style="width:${(done/monthly.length*100).toFixed(1)}%"></i></div>`:''}</div></div>
+      <div class="ctrls">${mine&&S.canWrite&&!S.plansOff?'<button class="btn small" type="button" data-padd>Add a book to my plan</button>':''}<div class="yr"><button type="button" data-pyr="-1" aria-label="Previous year">‹</button><span>${Y}</span><button type="button" data-pyr="1" aria-label="Next year">›</button></div></div></div>
+    ${S.plansOff&&mine?'<p class="note" style="margin-top:16px">Reading plans aren\'t switched on yet. Your organiser needs to run one setup step (supabase/add-plans.sql).</p>':''}
+  </div></section>
+  <section class="band" style="padding-top:8px"><div class="wrap">
+    ${groups.length?groups.map(g=>`<div class="tier"><header>${g.t?`<h2>${esc(g.t)}</h2>`:''}<span class="sm muted">${rng(g)}</span></header><div class="pmonths">
+      ${[...g.months].map(([m,its])=>`<div class="card tape pmonth${m&&m===thisMo?' now':''}"><h3>${m?MONTHS_FULL[m-1]:'If you get ahead'}${m&&m===thisMo?'<span class="badge">This month</span>':''}</h3><ul class="pitems">${its.map(item).join('')}</ul></div>`).join('')}</div></div>`).join('')
+    :`<div class="card tape" style="max-width:560px"><p class="muted" style="margin:0">${S.loaded?(mine?'Nothing planned for this year yet. Add a book and pick the month you want to read it.':'Nothing planned for this year.'):'Opening the plan…'}</p></div>`}
+  </div></section>`;
+}
+async function savePlan(Y,items){const {error}=await sb.from('plans').upsert({user_id:S.me,year:Y,items,updated_at:new Date().toISOString()});if(error)throw error;S.plans.set(S.me+':'+Y,items)}
+const planDlg=$('#planDlg'),planForm=$('#planForm');let planEditing=null;
+function openPlanItem(id){const Y=planY(),its=planOf(S.me,Y),it=id?its.find(x=>x.id===id):null;planEditing=id||null;planForm.reset();
+  const f=planForm.elements;f.title.value=it?.title||'';f.author.value=it?.author||'';f.month.value=String(it?it.month||0:(new Date().getFullYear()===Y?new Date().getMonth()+1:1));f.tier.value=it?.tier||'';f.mark.value=it?.mark||'';f.note.value=it?.note||'';
+  $('#tierList').innerHTML=[...new Set(its.map(x=>x.tier).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('');
+  $('#planDlgT').textContent=it?'Edit plan entry':`Add to my ${Y} plan`;$('#delPlan').hidden=!it;$('#delPlan').textContent='Remove from plan';delete $('#delPlan').dataset.sure;$('#planMsg').textContent='';planDlg.showModal()}
+planForm.addEventListener('submit',async ev=>{if(ev.submitter&&ev.submitter.value==='cancel')return;ev.preventDefault();
+  const f=planForm.elements,Y=planY(),its=[...planOf(S.me,Y)],body={title:f.title.value.trim(),author:f.author.value.trim(),month:+f.month.value||0,tier:f.tier.value.trim(),mark:f.mark.value.trim(),note:f.note.value.trim()};if(!body.title)return;
+  const i=its.findIndex(x=>x.id===planEditing);if(i>=0)its[i]={...its[i],...body};else its.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...body});
+  $('#planSave').disabled=true;try{await savePlan(Y,its);planDlg.close();renderPlan()}catch(e){console.warn(e);$('#planMsg').textContent='Could not save. Try again.'}finally{$('#planSave').disabled=false}});
+$('#delPlan').addEventListener('click',async ev=>{const b=ev.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}
+  try{await savePlan(planY(),planOf(S.me,planY()).filter(x=>x.id!==planEditing));planDlg.close();renderPlan()}catch(e){$('#planMsg').textContent='Could not remove it.'}});
+async function startPlanItem(id){const it=planOf(S.me,planY()).find(x=>x.id===id);if(!it)return;const {bid,e}=planState(S.me,it);
+  if(bid){try{if(e){const n={...e,status:'reading',start:e.start||today(),updatedAt:Date.now()};await S.db.doc(`journal/${S.me}/books/${bid}`).set(n);S.entries.get(S.me).set(bid,n)}else await addToShelf(bid,'reading');location.hash='book-'+bid}catch(err){alertNote('Could not add it to your shelf. Try again.')}return}
+  openBook();const f=bookForm.elements;f.title.value=it.title;f.author.value=it.author||'';f.status.value='reading';checkDupe()}
+
 /* ---------- routing and events ---------- */
 let curBook=null;
 let curPage='home';
-function route(){const h=location.hash.slice(1);curBook=h.startsWith('book-')?h.slice(5):null;S.who=h.startsWith('reader-')&&okUid(h.slice(7))?h.slice(7):null;curPage=curBook?'book':h==='library'?'library':S.who?'reader':'home';
-  document.querySelectorAll('[data-tab]').forEach(t=>t.toggleAttribute('aria-current',false));const tab=document.querySelector(`[data-tab="${curPage==='book'?'library':curPage==='reader'?'home':curPage}"]`);if(tab)tab.setAttribute('aria-current','page');
-  if(curBook)renderBook(curBook);else if(curPage==='library')renderLibraryPage();else renderHome();window.scrollTo(0,0)}
-function refresh(){if(curBook){if(!$('#bhead')||!S.books.has(curBook)&&$('#bhead'))return renderBook(curBook);if(!view.querySelector('[data-f]'))return renderBook(curBook);if(!dirty&&(S.entries.get(S.me)?.get(curBook)?.updatedAt||0)!==renderedFrom)return renderBook(curBook);updateHead(curBook);updateClub(curBook)}else if(curPage==='library'){if($('#lib'))renderLib();else renderLibraryPage()}else renderHome()}
+function route(){const h=location.hash.slice(1);curBook=h.startsWith('book-')?h.slice(5):null;S.who=h.startsWith('reader-')&&okUid(h.slice(7))?h.slice(7):null;const pw=h==='plan'?S.me:h.startsWith('plan-')&&okUid(h.slice(5))?h.slice(5):null;if(pw!==S.planWho)S.planYear=null;S.planWho=pw;
+  curPage=curBook?'book':h==='library'?'library':pw||h==='plan'?'plan':S.who?'reader':'home';
+  document.querySelectorAll('[data-tab]').forEach(t=>t.toggleAttribute('aria-current',false));const tab=document.querySelector(`[data-tab="${curPage==='book'?'library':curPage==='reader'?'home':curPage==='plan'&&S.planWho&&S.planWho!==S.me?'home':curPage}"]`);if(tab)tab.setAttribute('aria-current','page');
+  if(curBook)renderBook(curBook);else if(curPage==='library')renderLibraryPage();else if(curPage==='plan')renderPlan();else renderHome();window.scrollTo(0,0)}
+function refresh(){if(curBook){if(!$('#bhead')||!S.books.has(curBook)&&$('#bhead'))return renderBook(curBook);if(!view.querySelector('[data-f]'))return renderBook(curBook);if(!dirty&&(S.entries.get(S.me)?.get(curBook)?.updatedAt||0)!==renderedFrom)return renderBook(curBook);updateHead(curBook);updateClub(curBook)}else if(curPage==='library'){if($('#lib'))renderLib();else renderLibraryPage()}else if(curPage==='plan'){if(!planDlg.open&&!bookDlg.open)renderPlan()}else renderHome()}
 let rT;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{if(curPage==='library')renderLib();else refresh()},120)};
 window.addEventListener('hashchange',route);
 view.addEventListener('click',async ev=>{const sh=ev.target.closest('[data-shelf]');if(sh){sh.disabled=true;sh.textContent='Adding…';try{await addToShelf(sh.dataset.shelf,'want');renderLib()}catch(e){sh.disabled=false;sh.textContent='Try again'}return}
+  const pl=ev.target.closest('[data-pyr],[data-padd],[data-pedit],[data-pstart]');if(pl){if(pl.dataset.pyr){S.planYear=planY()+ +pl.dataset.pyr;renderPlan()}else if(pl.hasAttribute('data-padd'))openPlanItem();else if(pl.dataset.pedit)openPlanItem(pl.dataset.pedit);else if(pl.dataset.pstart){pl.disabled=true;await startPlanItem(pl.dataset.pstart);pl.disabled=false}return}
   const t=ev.target.closest('[data-scope],[data-yr],[data-add],[data-edit]');if(!t)return;
   if(t.dataset.scope){S.scope=t.dataset.scope;renderHome()}else if(t.dataset.yr){S.year+= +t.dataset.yr;renderHome()}else if(t.hasAttribute('data-add'))openBook();else if(t.dataset.edit)openBook(t.dataset.edit)});
 view.addEventListener('input',ev=>{if(ev.target.id==='q'){S.q=ev.target.value;renderLib()}});
@@ -665,6 +758,7 @@ async function loadAll(){
     const en=new Map();e.data.forEach(r=>{if(!en.has(r.user_id))en.set(r.user_id,new Map());en.get(r.user_id).set(r.book_id,r.data||{})});
     if(keep){if(!en.has(S.me))en.set(S.me,new Map());en.get(S.me).set(curBook,keep)}
     S.entries=en;S.owner=!!S.members.get(S.me)?.admin;S.stale=false;
+    const pr=await sb.from('plans').select('user_id,year,items');S.plansOff=!!pr.error;if(!pr.error)S.plans=new Map(pr.data.map(r=>[r.user_id+':'+r.year,Array.isArray(r.items)?r.items:[]]));
   }catch(err){console.warn(err);S.stale=true}
   finally{loading=false;S.loaded=true;soon()}
 }
