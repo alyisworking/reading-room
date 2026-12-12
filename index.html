@@ -284,7 +284,6 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <div class="row">
     <label class="f">Month<select name="month"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option><option value="0">Stretch goal</option></select></label>
     <label class="f">Section<input name="tier" maxlength="80" list="tierList" placeholder="e.g. Tier 1: The essentials"><datalist id="tierList"></datalist></label>
-    <label class="f">From list<input name="mark" maxlength="12" placeholder="e.g. Vogue or Uni"></label>
   </div>
   <label class="f">Why it's on the list<textarea name="note" maxlength="1000" style="min-height:112px"></textarea></label>
   <p class="saved" id="planMsg"></p>
@@ -702,11 +701,11 @@ function renderPlan(){
 async function savePlan(Y,items){const {error}=await sb.from('plans').upsert({user_id:S.me,year:Y,items,updated_at:new Date().toISOString()});if(error)throw error;S.plans.set(S.me+':'+Y,items)}
 const planDlg=$('#planDlg'),planForm=$('#planForm');let planEditing=null;
 function openPlanItem(id){const Y=planY(),its=planOf(S.me,Y),it=id?its.find(x=>x.id===id):null;planEditing=id||null;planForm.reset();
-  const f=planForm.elements;f.title.value=it?.title||'';f.author.value=it?.author||'';f.month.value=String(it?it.month||0:(new Date().getFullYear()===Y?new Date().getMonth()+1:1));f.tier.value=it?.tier||'';f.mark.value=it?.mark||'';f.note.value=it?.note||'';
+  const f=planForm.elements;f.title.value=it?.title||'';f.author.value=it?.author||'';f.month.value=String(it?it.month||0:(new Date().getFullYear()===Y?new Date().getMonth()+1:1));f.tier.value=it?.tier||'';f.note.value=it?.note||'';
   $('#tierList').innerHTML=[...new Set(its.map(x=>x.tier).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('');
   $('#planDlgT').textContent=it?'Edit plan entry':`Add to my ${Y} plan`;$('#delPlan').hidden=!it;$('#delPlan').textContent='Remove from plan';delete $('#delPlan').dataset.sure;$('#planMsg').textContent='';planDlg.showModal()}
 planForm.addEventListener('submit',async ev=>{if(ev.submitter&&ev.submitter.value==='cancel')return;ev.preventDefault();
-  const f=planForm.elements,Y=planY(),its=[...planOf(S.me,Y)],body={title:f.title.value.trim(),author:f.author.value.trim(),month:+f.month.value||0,tier:f.tier.value.trim(),mark:f.mark.value.trim(),note:f.note.value.trim()};if(!body.title)return;
+  const f=planForm.elements,Y=planY(),its=[...planOf(S.me,Y)],body={title:f.title.value.trim(),author:f.author.value.trim(),month:+f.month.value||0,tier:f.tier.value.trim(),note:f.note.value.trim()};if(!body.title)return;
   const i=its.findIndex(x=>x.id===planEditing);if(i>=0)its[i]={...its[i],...body};else its.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...body});
   $('#planSave').disabled=true;try{await savePlan(Y,its);planDlg.close();renderPlan()}catch(e){console.warn(e);$('#planMsg').textContent='Could not save. Try again.'}finally{$('#planSave').disabled=false}});
 $('#delPlan').addEventListener('click',async ev=>{const b=ev.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}
