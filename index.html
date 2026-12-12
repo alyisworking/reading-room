@@ -284,7 +284,7 @@ html[data-skin=custom] .tape::before{background:var(--pink)}
   <div class="row">
     <label class="f">Month<select name="month"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option><option value="0">Stretch goal</option></select></label>
     <label class="f">Section<input name="tier" maxlength="80" list="tierList" placeholder="e.g. Tier 1: The essentials"><datalist id="tierList"></datalist></label>
-    <label class="f">Mark<input name="mark" maxlength="4" placeholder="e.g. U or V"></label>
+    <label class="f">From list<input name="mark" maxlength="12" placeholder="e.g. Vogue or Uni"></label>
   </div>
   <label class="f">Why it's on the list<textarea name="note" maxlength="1000" style="min-height:112px"></textarea></label>
   <p class="saved" id="planMsg"></p>
@@ -680,7 +680,7 @@ function renderPlan(){
   const item=it=>{const {bid,e,st}=planState(P,it),b=bid?S.books.get(bid):null;
     const lab=st==='finished'?`Finished${e.finish?' '+esc(e.finish):''}`:st?STATUS[st]:'';
     return `<li class="pitem ${st==='finished'?'done':st==='reading'?'reading':''}"><span class="tick" aria-hidden="true">✓</span><div>
-      <div class="ttl"><span class="tt">${bid?`<a href="#book-${bid}">${esc(it.title)}</a>`:esc(it.title)}</span>${it.mark?`<span class="mark" title="Your mark">${esc(it.mark)}</span>`:''}</div>
+      <div class="ttl"><span class="tt">${bid?`<a href="#book-${bid}">${esc(it.title)}</a>`:esc(it.title)}</span>${it.mark?`<span class="mark" title="Which list it came from">${esc(it.mark)}</span>`:''}</div>
       <div class="sm muted">${esc(it.author||'')}${lab?` · <span class="badge" style="display:inline">${lab}</span>`:''}${b&&+e?.rating>0?' '+stars(e.rating):''}</div>
       ${it.note?`<p class="pnote">${esc(it.note)}</p>`:''}
       ${mine&&S.canWrite?`<div class="ctrls">${st==='finished'?'':st==='reading'?`<a class="btn small solid" href="#book-${bid}">Open my journal page</a>`:`<button class="btn small solid" type="button" data-pstart="${esc(it.id)}">Start reading</button>`}<button class="btn small" type="button" data-pedit="${esc(it.id)}">Edit</button></div>`:''}
