@@ -143,16 +143,8 @@ textarea{resize:vertical;min-height:140px;line-height:28px;background-image:line
 .who{display:flex;gap:10px;align-items:center;font-weight:600}
 .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 20px var(--hf);flex:none;border:1.5px solid rgba(40,30,50,.3)}
 .review{white-space:pre-wrap;margin:0}
-.inkbox summary{cursor:pointer;min-height:32px}.inkbox[open] summary{margin-bottom:8px}
-.inktools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
-.inktools .sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;display:grid;place-items:center;background:none}.inktools .sw i{width:20px;height:20px;border-radius:50%;display:block}
-.inktools .sw[aria-pressed=true]{border-color:var(--ink)}
-.inktools .btn[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.inktools .gap{flex:1}
-.inkbox.big{position:fixed;inset:0;z-index:60;background:var(--paper);padding:max(16px,env(safe-area-inset-top)) 16px 24px;overflow-y:auto;margin:0}.inkbox.big summary{pointer-events:none}
-.inkpad{border:1.5px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden}
-canvas.ink{display:block;width:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.inkpad canvas.ink{touch-action:pan-y;cursor:crosshair}.inkpad.finger canvas.ink{touch-action:none}.inkpad.erase canvas.ink{cursor:cell}
+.f textarea.nb{font:500 23px/32px Caveat,'Segoe Print',cursive;min-height:320px;padding:4px 14px;background-image:linear-gradient(transparent 31px,var(--line) 31px)!important;background-size:100% 32px!important}
+.nbtext{font:500 22px/1.35 Caveat,'Segoe Print',cursive}
 .look{margin-top:10px;border:1.5px dashed var(--line);border-radius:10px;padding:12px;background:var(--bg)}.lookc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;align-items:start}.lookc img,.lookc .nocv{width:70px;height:105px;object-fit:cover;border-radius:3px 6px 6px 3px;background:var(--off);display:block}
 .blurb{margin:0 0 12px;max-width:62ch}.blurb summary{cursor:pointer;min-height:36px;font-weight:600}
 .chat{display:grid;gap:0;max-height:560px;overflow-y:auto}.msg{display:grid;gap:6px;padding:12px 0;border-top:1.5px dashed var(--line)}.msg:first-child{border-top:0}.msg .who .x{margin-left:auto;width:36px;height:36px}
@@ -505,9 +497,8 @@ function updateClub(id){
     ${(e.tropes||[]).length?`<div class="chips">${e.tropes.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}
     ${e.fav?`<p class="sm" style="margin:0"><b>Favourite character:</b> ${esc(e.fav)}</p>`:''}
     ${e.review?`<p class="review">${esc(e.review)}</p>`:''}
-    ${inkCount(e.ink)?`<canvas class="ink" data-inkof="${okUid(uid)?uid:''}" role="img" aria-label="${esc(nameOf(uid))}'s handwritten notes"></canvas>`:''}
+    ${e.notes?`<p class="review nbtext">${esc(e.notes)}</p>`:''}
     ${(e.quotes||[]).filter(Boolean).map(q=>`<blockquote class="quote">${esc(q)}</blockquote>`).join('')}</article>`).join(''):'<p class="muted">No one else has written about this book yet. Their ratings, reviews and favourite quotes will appear here.</p>';
-  el.querySelectorAll('canvas[data-inkof]').forEach(c=>{const e=S.entries.get(c.dataset.inkof)?.get(id);if(e)inkShow(c,e.ink)});
 }
 function rateBtns(key,val,cls=''){return `<div class="rate ${cls}" data-rate="${key}" role="group" aria-label="${key} rating">${[1,2,3,4,5].map(i=>`<button type="button" data-v="${i}" class="${val>=i?'on':val>=i-.5?'half':''}" aria-label="${i} star${i>1?'s':''}">★</button>`).join('')}<output>${val?val:''}</output></div>`}
 async function addToShelf(bid,status){if(!S.db||!S.me)return;const e={status,rating:0,spice:0,scores:{},tropes:[],review:'',quotes:[],start:status==='want'?'':today(),finish:status==='finished'?today():'',format:'',fav:'',updatedAt:Date.now()};
@@ -525,7 +516,7 @@ function editor(has){
   <div><div class="lbl2">Tropes</div><div class="chips" id="tropes"></div><input class="f" id="tropeIn" style="margin-top:8px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;padding:0 12px;width:100%" placeholder="Add your own trope and press Enter" maxlength="40"></div>
   <label class="f">Favourite character<input data-f="fav" value="${esc(d.fav)}" maxlength="80"></label>
   <label class="f">My review<textarea data-f="review" maxlength="8000" placeholder="What did you love, what made you throw the book across the room?">${esc(d.review)}</textarea></label>
-  ${inkEditor(d)}
+  <label class="f">My notes<textarea class="nb" data-f="notes" maxlength="20000" placeholder="Thoughts as you read… On iPad, just write here with your Apple Pencil and it turns into text.">${esc(d.notes||'')}</textarea><span class="sm" style="font-weight:400">On iPad, write anywhere in the box with your Pencil and it becomes typed text. Scratch out a word to delete it.</span></label>
   <div><div class="lbl2">Favourite quotes</div><div id="quotes" class="form" style="gap:8px"></div><button class="btn small" type="button" id="addQ" style="margin-top:8px">Add a quote</button></div>
   <div class="spadd" id="spadd" hidden><b>Put it on your shelf</b><span class="sm">Add a photo of the book's spine and it will stand on the shelf looking like the real thing. Snap it straight on, cropped close.</span><input type="file" id="spineIn" accept="image/png,image/jpeg,image/webp,image/gif"><span class="sm" id="spMsg"></span></div>
   <div class="ctrls" style="justify-content:space-between"><span class="saved" id="saved" aria-live="polite">${has?'Saved':'Fill anything in and it saves itself'}</span>${has?'<button class="btn small danger" type="button" id="unshelf">Take off my shelf</button>':''}</div>
@@ -542,7 +533,7 @@ function bindEditor(){
   $('#spineIn')?.addEventListener('change',async ev=>{const file=ev.target.files[0],bid=draftBid,b=S.books.get(bid);if(!file||!b)return;const m=$('#spMsg');
     if(file.size>8e6){m.textContent='That photo is over 8 MB. Try a smaller one.';return}
     try{m.textContent='Uploading…';const ar=await imgAR(file),a=await S.assets.upload(file);const body={...b,spine:a.id,spineAR:ar};await S.db.doc('books/'+bid).set(body);S.books.set(bid,body);m.textContent='On the shelf!';setTimeout(showSpAdd,1500)}catch(e){console.warn(e);m.textContent='Could not upload it. Try again.'}});
-  drawTropes();drawQuotes();bindInk();const root=view;
+  drawTropes();drawQuotes();const root=view;
   root.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('input',()=>{draft[el.dataset.f]=el.value;
     if(el.dataset.f==='status'&&el.value==='finished'&&!draft.finish){draft.finish=today();const f=root.querySelector('[data-f=finish]');if(f)f.value=draft.finish}
     if(el.dataset.f==='status')showSpAdd();
@@ -564,95 +555,6 @@ function queueSave(){
   const bid=draftBid,body={...structuredClone(draft),quotes:draft.quotes.filter(q=>q.trim()),updatedAt:Date.now()};
   if(!S.entries.has(S.me))S.entries.set(S.me,new Map());S.entries.get(S.me).set(bid,body);
   saveT=setTimeout(()=>{saving=saving.then(()=>S.db.doc(`journal/${S.me}/books/${bid}`).set(body)).then(()=>{msg('Saved');updateHead(bid)},e=>{console.warn(e);if(e&&e.code==='invalid_argument'){S.canWrite=false;msg('Could not save. Try again.')}else msg('Could not save. Check your connection and try again.')})},700);
-}
-
-/* ---------- handwritten notes (Apple Pencil, stylus, mouse) ----------
-   Stored on the journal entry as e.ink = {h, s:[{c,w,p}]}: a page 1000 units wide and h units tall.
-   Each stroke keeps its colour key, pen size and points as [x,y,pressure, dx,dy,dp, ...] (first point absolute, then deltas). */
-const INK_W=1000,INK_LINE=40,INK_H=600,INK_MAX=200000;
-const INK_COLS=[['ink','Ink','var(--ink)'],['berry','Pink','var(--berry)'],['green','Green','#5f8a55'],['blue','Blue','#4a78b0']];
-const INK_SIZES=[[2,'Fine'],[3.5,'Medium'],[6,'Thick']];
-const inkCount=k=>k&&Array.isArray(k.s)?k.s.length:0;
-function inkDecode(st){const p=Array.isArray(st&&st.p)?st.p:[],out=[];let x=0,y=0,q=0;
-  for(let i=0;i+2<p.length&&i<60000;i+=3){x+=+p[i]||0;y+=+p[i+1]||0;q+=+p[i+2]||0;out.push(x,y,q)}return out}
-function inkEncode(a){const out=[];for(let i=0;i<a.length;i+=3)out.push(i?a[i]-a[i-3]:a[i],i?a[i+1]-a[i-2]:a[i+1],i?a[i+2]-a[i-1]:a[i+2]);return out}
-const inkLW=(w,q,k)=>Math.max(.7,w*k*(.35+Math.min(100,q||50)/100*1.05));
-function inkResolve(el,css){el.style.color=css;const c=getComputedStyle(el).color;el.style.color='';return c}
-function inkSeg(ctx,p,i,k,w){const a=(i-1)*3,x0=i>1?(p[a-3]+p[a])/2:p[a],y0=i>1?(p[a-2]+p[a+1])/2:p[a+1];
-  ctx.lineWidth=inkLW(w,(p[a+2]+p[a+5])/2,k);ctx.beginPath();ctx.moveTo(x0*k,y0*k);ctx.quadraticCurveTo(p[a]*k,p[a+1]*k,(p[a]+p[a+3])/2*k,(p[a+1]+p[a+4])/2*k);ctx.stroke()}
-function inkTail(ctx,p,k,w){const n=p.length/3;if(n===1){ctx.beginPath();ctx.arc(p[0]*k,p[1]*k,inkLW(w,p[2],k)/2,0,7);ctx.fill();return}
-  const a=(n-2)*3;ctx.lineWidth=inkLW(w,p[a+5],k);ctx.beginPath();ctx.moveTo((p[a]+p[a+3])/2*k,(p[a+1]+p[a+4])/2*k);ctx.lineTo(p[a+3]*k,p[a+4]*k);ctx.stroke()}
-function inkStyle(ctx,c,col){ctx.strokeStyle=ctx.fillStyle=col;ctx.lineCap='round';ctx.lineJoin='round'}
-function inkStroke(ctx,p,k,w){for(let i=1;i<p.length/3;i++)inkSeg(ctx,p,i,k,w);if(p.length)inkTail(ctx,p,k,w)}
-/* size the canvas for its width and draw the page; returns the scale (px per unit) */
-function inkPaint(c,strokes,h,lines){const cw=c.clientWidth||c.parentNode.clientWidth||600,k=cw/INK_W,dpr=Math.min(3,window.devicePixelRatio||1);
-  c.style.height=Math.round(h*k)+'px';c.width=Math.round(cw*dpr);c.height=Math.round(h*k*dpr);const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  if(lines){ctx.strokeStyle=inkResolve(c,'var(--line)');ctx.lineWidth=1;ctx.beginPath();for(let y=INK_LINE;y<h;y+=INK_LINE){ctx.moveTo(0,Math.round(y*k)+.5);ctx.lineTo(cw,Math.round(y*k)+.5)}ctx.stroke()}
-  const cols={};for(const s of strokes){const css=cols[s.c]||(cols[s.c]=inkResolve(c,(INK_COLS.find(x=>x[0]===s.c)||INK_COLS[0])[2]));inkStyle(ctx,s.c,css);inkStroke(ctx,s.pts,k,+s.w||3.5)}
-  return k}
-function inkWatch(c){if(!window.ResizeObserver)return;let w=0;new ResizeObserver(()=>{if(c.clientWidth&&c.clientWidth!==w){w=c.clientWidth;c._paint&&c._paint()}}).observe(c)}
-/* read-only view (other readers' pages): crop to the writing */
-function inkShow(c,ink){const strokes=(ink.s||[]).slice(0,5000).map(s=>({c:s.c,w:s.w,pts:inkDecode(s)}));let bottom=0;
-  strokes.forEach(s=>{for(let i=1;i<s.pts.length;i+=3)bottom=Math.max(bottom,s.pts[i])});
-  const h=Math.max(INK_LINE*2,Math.min(+ink.h||INK_H,bottom+INK_LINE));c._paint=()=>inkPaint(c,strokes,h,false);c._paint();inkWatch(c)}
-function inkEditor(d){const has=inkCount(d.ink);
-  return `<details class="inkbox"${has?' open':''}><summary class="lbl2">Handwritten notes <span class="sm" style="font-weight:400">(Apple Pencil, stylus or mouse)</span></summary>
-  <div class="inktools" role="toolbar" aria-label="Pen">
-   ${INK_COLS.map(([k,l,c],i)=>`<button type="button" class="sw" data-inkc="${k}" aria-pressed="${!i}" aria-label="${l} pen" title="${l}"><i style="background:${c}"></i></button>`).join('')}
-   <select data-inkw aria-label="Pen size" style="min-height:38px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);padding:0 10px;font-size:14px">${INK_SIZES.map(([w,l])=>`<option value="${w}"${w===3.5?' selected':''}>${l}</option>`).join('')}</select>
-   <button type="button" class="btn small" data-inkerase aria-pressed="false">Eraser</button>
-   <button type="button" class="btn small" data-inkundo disabled>Undo</button>
-   <button type="button" class="btn small" data-inkbig aria-pressed="false">Bigger page</button>
-   <span class="gap"></span>
-   <label class="sm" style="display:flex;gap:6px;align-items:center;min-height:38px"><input type="checkbox" data-inkfinger style="width:20px;height:20px"> Draw with finger</label>
-  </div>
-  <div class="inkpad"><canvas class="ink" aria-label="Handwriting page"></canvas></div>
-  <div class="ctrls" style="margin-top:8px;justify-content:space-between"><span class="sm muted" data-inkhint>Write with your Pencil. Your finger still scrolls the page.</span><span class="ctrls"><button type="button" class="btn small" data-inkmore>More paper</button><button type="button" class="btn small danger" data-inkclear${has?'':' hidden'}>Clear page</button></span></div>
-  </details>`}
-function bindInk(){const box=view.querySelector('.inkbox');if(!box)return;const c=box.querySelector('canvas'),pad=box.querySelector('.inkpad'),ro=!S.canWrite||!S.db;
-  const src=draft.ink&&Array.isArray(draft.ink.s)?draft.ink:{h:INK_H,s:[]};
-  let h=Math.max(INK_H,+src.h||INK_H),strokes=src.s.map(s=>({c:s.c,w:s.w,pts:inkDecode(s)})),col='ink',w=3.5,erase=false,finger=false,live=null,k=1,undo=[],size=JSON.stringify(src).length;
-  const $b=q=>box.querySelector(q),hint=t=>{$b('[data-inkhint]').textContent=t};
-  c._paint=()=>{k=inkPaint(c,strokes,h,true)};
-  box.addEventListener('toggle',()=>{if(box.open)c._paint()});c._paint();inkWatch(c);
-  const save=()=>{const s=strokes.map(x=>({c:x.c,w:x.w,p:inkEncode(x.pts)}));const ink={h,s};size=JSON.stringify(ink).length;
-    draft.ink=s.length?ink:undefined;if(!s.length)delete draft.ink;$b('[data-inkundo]').disabled=!undo.length;$b('[data-inkclear]').hidden=!s.length;queueSave()};
-  const snap=()=>{undo.push(strokes.slice());if(undo.length>60)undo.shift()};
-  const at=ev=>{const r=c.getBoundingClientRect();return[Math.round((ev.clientX-r.left)/k),Math.round((ev.clientY-r.top)/k),Math.round((ev.pressure||0)*100)]};
-  const near=(s,x,y,r)=>{const p=s.pts;for(let i=0;i<p.length;i+=3){const ax=p[i],ay=p[i+1],bx=i+3<p.length?p[i+3]:ax,by=i+3<p.length?p[i+4]:ay,dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l)):0;if((ax+t*dx-x)**2+(ay+t*dy-y)**2<=r*r)return true}return false};
-  const rub=ev=>{const [x,y]=at(ev),keep=strokes.filter(s=>!near(s,x,y,14));if(keep.length!==strokes.length){strokes=keep;live.erased=true;c._paint()}};
-  const ctx=()=>c.getContext('2d');
-  const add=ev=>{const pts=live.pts,list=ev.getCoalescedEvents?ev.getCoalescedEvents():[ev];
-    for(const e of (list.length?list:[ev])){let [x,y,q]=at(e);if(live.type!=='pen')q=50;else if(!q)q=50;
-      const n=pts.length;if(n&&Math.hypot(x-pts[n-3],y-pts[n-2])<1.5)continue;pts.push(x,y,q);
-      if(pts.length>=6){const g=ctx();inkStyle(g,col,live.css);inkSeg(g,pts,pts.length/3-1,k,w)}}};
-  const usable=ev=>{if(ro)return false;if(ev.pointerType==='pen')return true;if(ev.pointerType==='touch')return finger;return ev.button===0};
-  c.addEventListener('pointerdown',ev=>{if(live||!usable(ev))return;ev.preventDefault();try{c.setPointerCapture(ev.pointerId)}catch(e){}
-    if(!erase&&size>INK_MAX){hint('This page is full. Clear some writing to add more.');return}
-    snap();live={id:ev.pointerId,type:ev.pointerType,pts:[],css:inkResolve(c,INK_COLS.find(x=>x[0]===col)[2])};
-    if(erase)rub(ev);else add(ev)});
-  c.addEventListener('pointermove',ev=>{if(!live||ev.pointerId!==live.id)return;ev.preventDefault();if(erase)rub(ev);else add(ev)});
-  const end=ev=>{if(!live||ev.pointerId!==live.id)return;const L=live;live=null;
-    if(erase){if(L.erased)save();else undo.pop();return}
-    if(!L.pts.length){undo.pop();return}
-    const g=ctx();inkStyle(g,col,L.css);inkTail(g,L.pts,k,w);strokes.push({c:col,w,pts:L.pts});
-    let bottom=0;for(let i=1;i<L.pts.length;i+=3)bottom=Math.max(bottom,L.pts[i]);if(bottom>h-INK_LINE*2){h+=INK_LINE*5;c._paint()}
-    save()};
-  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
-  /* iPad Safari: stop the Pencil from scrolling the page, but let fingers scroll (unless finger drawing is on) */
-  const stopPen=ev=>{if(ro)return;if(finger||[...ev.changedTouches].some(t=>t.touchType==='stylus'))ev.preventDefault()};
-  c.addEventListener('touchstart',stopPen,{passive:false});c.addEventListener('touchmove',stopPen,{passive:false});
-  box.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
-    if(t.dataset.inkc){col=t.dataset.inkc;erase=false;box.querySelectorAll('[data-inkc]').forEach(b=>b.setAttribute('aria-pressed',b===t));$b('[data-inkerase]').setAttribute('aria-pressed','false');pad.classList.remove('erase')}
-    else if('inkerase' in t.dataset){erase=!erase;t.setAttribute('aria-pressed',erase);pad.classList.toggle('erase',erase);hint(erase?'Rub over a line to erase it.':'Write with your Pencil. Your finger still scrolls the page.')}
-    else if('inkundo' in t.dataset){if(undo.length){strokes=undo.pop();c._paint();save()}}
-    else if('inkbig' in t.dataset){const on=!box.classList.contains('big');box.classList.toggle('big',on);if(on&&c.clientWidth){const want=Math.ceil((innerHeight-170)/(c.clientWidth/INK_W)/INK_LINE)*INK_LINE;if(want>h)h=want}requestAnimationFrame(()=>c._paint());t.setAttribute('aria-pressed',on);t.textContent=on?'Done':'Bigger page';document.body.style.overflow=on?'hidden':'';if(!on)box.scrollIntoView({block:'nearest'})}
-    else if('inkmore' in t.dataset){h+=INK_LINE*8;c._paint();save()}
-    else if('inkclear' in t.dataset){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to clear';setTimeout(()=>{delete t.dataset.sure;t.textContent='Clear page'},3000);return}
-      snap();strokes=[];h=INK_H;c._paint();save();delete t.dataset.sure;t.textContent='Clear page'}});
-  $b('[data-inkw]').addEventListener('change',ev=>{w=+ev.target.value||3.5});
-  $b('[data-inkfinger]').addEventListener('change',ev=>{finger=ev.target.checked;pad.classList.toggle('finger',finger);hint(finger?'Drawing with your finger. Scroll outside the page.':'Write with your Pencil. Your finger still scrolls the page.')});
-  if(ro)box.querySelectorAll('button,select,input').forEach(x=>x.disabled=true);
 }
 
 /* ---------- dialogs ---------- */
@@ -756,7 +658,7 @@ function drawSkins(){const t=pickTheme,c=t.custom||{};$('#skins').innerHTML=SKIN
 $('#skins').addEventListener('click',ev=>{const b=ev.target.closest('[data-skin]');if(!b)return;pickTheme.skin=b.dataset.skin;if(pickTheme.skin==='custom'&&!pickTheme.custom)pickTheme.custom={desk:'#e6e1d6',paper:'#fffdf7',accent:'#e07a9a',font:'hand'};drawSkins();__applySkin(pickTheme);soon()});
 $('#cust').addEventListener('input',()=>{const f=meForm.elements;pickTheme.custom={desk:f.cdesk.value,paper:f.cpaper.value,accent:f.caccent.value,font:f.cfont.value};__applySkin(pickTheme);soon()});
 meDlg.addEventListener('close',()=>{__applySkin(curTheme());soon()});
-function saveTheme(t){try{localStorage.setItem('rr-theme',JSON.stringify(t))}catch(e){}__applySkin(t);document.querySelectorAll('canvas.ink').forEach(c=>c._paint&&c._paint())}
+function saveTheme(t){try{localStorage.setItem('rr-theme',JSON.stringify(t))}catch(e){}__applySkin(t)}
 meForm.addEventListener('submit',async ev=>{if(ev.submitter&&ev.submitter.value==='cancel')return;ev.preventDefault();
   const body={...(S.members.get(S.me)||{}),theme:pickTheme,avatar:pickPic||'',nick:meForm.elements.nick.value.trim(),goal:Math.max(1,parseInt(meForm.elements.goal.value)||24),joined:(S.members.get(S.me)||{}).joined||Date.now()};
   saveTheme(pickTheme);try{const miss=await S.db.doc('members/'+S.me).set(body);S.members.set(S.me,body);if(miss&&miss.includes('avatar_url')){$('#meMsg').textContent='Saved, but photos aren\'t switched on yet. Your organiser needs to run one setup step.';route();return}meDlg.close();route()}catch(e){$('#meMsg').textContent='Could not save your card. Try again.'}});
@@ -827,7 +729,7 @@ function route(){const h=location.hash.slice(1);curBook=h.startsWith('book-')?h.
   if(curBook)renderBook(curBook);else if(curPage==='library')renderLibraryPage();else if(curPage==='plan')renderPlan();else renderHome();window.scrollTo(0,0)}
 function refresh(){if(curBook){if(!$('#bhead')||!S.books.has(curBook)&&$('#bhead'))return renderBook(curBook);if(!view.querySelector('[data-f]'))return renderBook(curBook);if(!dirty&&(S.entries.get(S.me)?.get(curBook)?.updatedAt||0)!==renderedFrom)return renderBook(curBook);updateHead(curBook);updateClub(curBook)}else if(curPage==='library'){if($('#lib'))renderLib();else renderLibraryPage()}else if(curPage==='plan'){if(!planDlg.open&&!bookDlg.open)renderPlan()}else renderHome()}
 let rT;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{if(curPage==='library')renderLib();else refresh()},120)};
-window.addEventListener('hashchange',route);window.addEventListener('hashchange',()=>{document.body.style.overflow=''});
+window.addEventListener('hashchange',route);
 view.addEventListener('click',async ev=>{const sh=ev.target.closest('[data-shelf]');if(sh){sh.disabled=true;sh.textContent='Adding…';try{await addToShelf(sh.dataset.shelf,'want');renderLib()}catch(e){sh.disabled=false;sh.textContent='Try again'}return}
   const pl=ev.target.closest('[data-pyr],[data-padd],[data-pedit],[data-pstart]');if(pl){if(pl.dataset.pyr){S.planYear=planY()+ +pl.dataset.pyr;renderPlan()}else if(pl.hasAttribute('data-padd'))openPlanItem();else if(pl.dataset.pedit)openPlanItem(pl.dataset.pedit);else if(pl.dataset.pstart){pl.disabled=true;await startPlanItem(pl.dataset.pstart);pl.disabled=false}return}
   const t=ev.target.closest('[data-scope],[data-yr],[data-add],[data-edit]');if(!t)return;
