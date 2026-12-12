@@ -11,9 +11,9 @@ alter table public.plans enable row level security;
 revoke all on public.plans from anon;
 grant select, insert, update, delete on public.plans to authenticated;
 
--- Club members can see each other's plans (on reader pages); only you can change yours.
+-- Each TBR list is private: only its owner can see it or change it.
 drop policy if exists "plans read" on public.plans;
-create policy "plans read" on public.plans for select to authenticated using (public.is_member());
+create policy "plans read" on public.plans for select to authenticated using (user_id = auth.uid() and public.is_member());
 drop policy if exists "plans write own" on public.plans;
 create policy "plans write own" on public.plans for all to authenticated
   using (user_id = auth.uid() and public.is_member()) with check (user_id = auth.uid() and public.is_member());
